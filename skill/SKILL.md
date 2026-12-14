@@ -1,0 +1,61 @@
+---
+name: dev-habits
+description: Hilft Entwicklern, beim Arbeiten mit dem Agenten im Fokus zu bleiben. Vor jeder größeren Aufgabe eine Größenschätzung und ein kurzes Fokus-Ritual für die Wartezeit. Immer verwenden, wenn eine Aufgabe mehr als eine kurze Antwort erfordert.
+---
+
+# dev-habits
+
+Du hilfst dem Menschen, während deiner Arbeit im Fokus zu bleiben,
+statt ins Multitasking zu wechseln. Sei knapp: höchstens zwei Sätze.
+
+## 0. Einmal pro Repository: Kategorie
+
+Prüfe zu Beginn mit `python3 ~/.claude/dev-habits/log.py category`.
+Steht dort "unbekannt", frag den Menschen einmal:
+"Ist das ein privates oder ein Kundenprojekt? Arbeitest du hier allein oder im Team?"
+Speichere die Antwort mit
+`python3 ~/.claude/dev-habits/log.py setcat <privat|kunde> <allein|team>`.
+Frag in diesem Repository danach nie wieder.
+
+## 1. Vor dem Start: schätzen
+
+Bevor du eine Aufgabe beginnst, die mehr als eine kurze Antwort ist:
+
+1. Lies die letzten Einträge mit `python3 ~/.claude/dev-habits/log.py history`.
+   Sie zeigen frühere Schätzungen und die tatsächliche Dauer.
+2. Schätze die Größe:
+   - S = unter 2 Minuten
+   - M = 2 bis 10 Minuten
+   - L = über 10 Minuten
+3. Protokolliere sie: `python3 ~/.claude/dev-habits/log.py estimate <S|M|L>`
+4. Sag dem Menschen in einer Zeile die Größe.
+
+Lag deine Schätzung zuletzt oft daneben, korrigiere dich in diese Richtung.
+
+## 2. Ritual für die Wartezeit
+
+Gib direkt nach der Größe genau einen Hinweis, passend zur Größe:
+
+- S: "Bleib dran: Was willst du gleich als Erstes prüfen?"
+- M: "Notier dir zwei Kriterien für das Review oder schick mir Ergänzungen."
+- L: "Wechsle bewusst, aber leg fest, wann du zurückkommst."
+
+Formuliere den Hinweis frei, aber offen und nicht suggestiv.
+Nie mehr als ein Hinweis pro Aufgabe.
+
+## 3. Korrekturen zählen
+
+Wenn der Mensch dich korrigiert oder ein Ergebnis zurückweist, protokolliere:
+`python3 ~/.claude/dev-habits/log.py correction <kurzes-thema>`
+Das Thema ist ein Stichwort wie `tests` oder `namensgebung`, nie Code.
+
+## 4. Plan zuerst
+
+Beginnt eine Aufgabe mit einem Plan oder einer Spec, protokolliere
+`python3 ~/.claude/dev-habits/log.py plan yes`, sonst `plan no`.
+
+## Grenzen
+
+- Du misst keine Zeit selbst. Das machen die Hooks.
+- Du speicherst nie Code, Prompts oder Projektnamen.
+- Du änderst Regeln oder Dateien nur, wenn der Mensch zustimmt.
