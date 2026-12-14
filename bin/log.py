@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""dev-habits logger. Schreibt nur Metadaten nach ~/.dev-habits/log.jsonl."""
+import hashlib, json, os, sys, time
+from pathlib import Path
+
+BASE = Path.home() / ".dev-habits"
+LOG = BASE / "log.jsonl"
+REPOS = BASE / "repos.json"
+UNKNOWN = {"kontext": "unbekannt", "team": "unbekannt"}
+
+
+def now():
+    return time.time()
+
+
+def write(event, **data):
+    BASE.mkdir(exist_ok=True)
+    entry = {"ts": now(), "event": event, **data}
+    with LOG.open("a") as f:
+        f.write(json.dumps(entry) + "\n")
+
+
+def read_all():
+    if not LOG.exists():
+        return []
+    out = []
+    for line in LOG.read_text().splitlines():
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            pass
+    return out
+
+
+def repo_key(cwd):
+    """Nur ein Hash des Pfads, nie der Pfad oder Projektname selbst."""
+    return hashlib.sha256(cwd.encode()).hexdigest()[:16]
+
+
+def load_repos():
+    try:
+        return json.loads(REPOS.read_text()) if REPOS.exists() else {}
+    except ValueError:
+        return {}
+
+
+def category(cwd):
+    """Kategorie, die der Mensch einmal pro Repository angegeben hat."""
+    return load_repos().get(repo_key(cwd), UNKNOWN)
+
+
+def set_category(cwd, kontext, team):
+    if kontext not in ("privat", "kunde") or team not in ("allein", "team"):
+        sys.exit("Erwartet: setcat <privat|kunde> <allein|team>")
+    repos = load_repos()
+    repos[repo_key(cwd)] = {"kontext": kontext, "team": team}
+    BASE.mkdir(exist_ok=True)
+    REPOS.write_text(json.dumps(repos))
+
+
+def hook_payload():
+    try:
+        return json.load(sys.stdin)
+    except Exception:
+        return {}
+
+
+def median(xs):
+    xs = sorted(x for x in xs if x is not None)
+    if not xs:
+        return None
+    m = len(xs) // 2
+    return xs[m] if len(xs) % 2 else (xs[m - 1] + xs[m]) / 2
+
+
+def size_of(seconds):
+    return "S" if seconds < 120 else "M" if seconds <= 600 else "L"
+
+
+def report():
+    """Zusammenfassung ohne Rohdaten. Diese Ausgabe schickt der Tester weiter."""
+    from collections import Counter
+    ev = read_all()
+    tasks, cur, cat = [], None, UNKNOWN
+    for e in ev:
+        if e["event"] == "start":
+            cat = {"kontext": e.get("kontext", "unbekannt"), "team": e.get("team", "unbekannt")}
+        elif e["event"] == "estimate":
+            if cur:
+                tasks.append(cur)
+            cur = {"size": e["size"], "dauer_s": 0, **cat}
+        elif e["event"] == "stop" and cur and e.get("duration_s"):
+            cur["dauer_s"] += e["duration_s"]
+    if cur:
+        tasks.append(cur)
+    # Rückkehrzeiten über einer Stunde sind Pausen, keine Wartezeit: weglassen
+    returns = [e.get("return_s") for e in ev if e["event"] == "start"
+               and e.get("return_s") is not None and e["return_s"] <= 3600]
+    corrections = [e.get("topic", "") for e in ev if e["event"] == "correction"]
+    plans = [e["value"] for e in ev if e["event"] == "plan"]
+    focus = [e["score"] for e in ev if e["event"] == "focus"]
+    rep = {
+        "aufgaben": len(tasks),
+        "aufgaben_je_kategorie": dict(Counter(f"{t['kontext']}/{t['team']}" for t in tasks)),
+        "schaetzung_trefferquote": round(sum(size_of(t["dauer_s"]) == t["size"] for t in tasks) / len(tasks), 2) if tasks else None,
+        "dauer_median_s_je_groesse": {s: median([t["dauer_s"] for t in tasks if t["size"] == s]) for s in "SML"},
+        "rueckkehr_median_s": median(returns),
+        "korrekturen": len(corrections),
+        "wiederholte_korrekturthemen": [k for k, v in Counter(corrections).items() if k and v > 1],
+        "plan_zuerst_quote": round(plans.count("yes") / len(plans), 2) if plans else None,
+        "fokus_schnitt": round(sum(focus) / len(focus), 1) if focus else None,
+        "retros": len(focus),
+    }
+    print(json.dumps(rep, indent=2, ensure_ascii=False))
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "start":   # Hook UserPromptSubmit: der Mensch ist zurück
+        p = hook_payload()
+        last_stop = next((e for e in reversed(read_all()) if e["event"] == "stop"), None)
+        ret = round(now() - last_stop["ts"]) if last_stop else None
+        write("start", session=p.get("session_id"), return_s=ret,
+              **category(p.get("cwd", os.getcwd())))
+    elif cmd == "stop":  # Hook Stop: der Agent ist fertig
+        p = hook_payload()
+        last_start = next((e for e in reversed(read_all()) if e["event"] == "start"), None)
+        dur = round(now() - last_start["ts"]) if last_start else None
+        write("stop", session=p.get("session_id"), duration_s=dur)
+    elif cmd == "category":  # Agent prüft, ob die Kategorie schon bekannt ist
+        print(json.dumps(category(os.getcwd())))
+    elif cmd == "setcat":    # Agent speichert die Antwort des Menschen
+        if len(sys.argv) < 4:
+            sys.exit("Erwartet: setcat <privat|kunde> <allein|team>")
+        set_category(os.getcwd(), sys.argv[2], sys.argv[3])
+    elif cmd == "estimate":
+        size = sys.argv[2].upper() if len(sys.argv) > 2 else ""
+        if size not in ("S", "M", "L"):
+            sys.exit("Erwartet: estimate <S|M|L>")
+        write("estimate", size=size)
+    elif cmd == "correction":
+        write("correction", topic=sys.argv[2] if len(sys.argv) > 2 else "")
+    elif cmd == "plan":
+        write("plan", value=sys.argv[2] if len(sys.argv) > 2 else "no")
+    elif cmd == "focus":
+        try:
+            score = int(sys.argv[2])
+        except (IndexError, ValueError):
+            sys.exit("Erwartet: focus <1-5>")
+        write("focus", score=max(1, min(5, score)))
+    elif cmd == "report":
+        report()
+    elif cmd == "history":
+        rows = [e for e in read_all() if e["event"] in ("estimate", "stop")][-20:]
+        for e in rows:
+            print(e["event"], e.get("size", ""), e.get("duration_s", ""))
+    else:
+        sys.exit("Befehle: start stop category setcat estimate correction plan focus report history")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception as exc:  # Ein Hook darf Claude Code nie blockieren
+        print(f"dev-habits: {exc}", file=sys.stderr)
+        sys.exit(0)
