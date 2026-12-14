@@ -1,7 +1,10 @@
 # dev-habits
 
+> **Status: Experiment, Version 0, ungetestet.**
+> Dieses Repo gehört zu einem laufenden Versuch mit einer kleinen Gruppe von Entwicklern.
+> Es kann sich jederzeit ändern und ist noch nicht für den produktiven Einsatz gedacht.
+
 Ein kleiner Skill für Claude Code, der beim Arbeiten mit KI-Agenten im Fokus hält.
-Version 0, ungetestet. Teil eines Versuchs für einen Artikel im Java Magazin.
 
 ## Was er tut
 
