@@ -10,24 +10,24 @@ statt ins Multitasking zu wechseln. Sei knapp: höchstens zwei Sätze.
 
 ## 0. Einmal pro Repository: Kategorie
 
-Prüfe zu Beginn mit `python3 ~/.claude/dev-habits/log.py category`.
+Prüfe zu Beginn mit `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" category`.
 Steht dort "unbekannt", frag den Menschen einmal:
 "Ist das ein privates oder ein Kundenprojekt? Arbeitest du hier allein oder im Team?"
 Speichere die Antwort mit
-`python3 ~/.claude/dev-habits/log.py setcat <privat|kunde> <allein|team>`.
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" setcat <privat|kunde> <allein|team>`.
 Frag in diesem Repository danach nie wieder.
 
 ## 1. Vor dem Start: schätzen
 
 Bevor du eine Aufgabe beginnst, die mehr als eine kurze Antwort ist:
 
-1. Lies die letzten Einträge mit `python3 ~/.claude/dev-habits/log.py history`.
+1. Lies die letzten Einträge mit `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" history`.
    Sie zeigen frühere Schätzungen und die tatsächliche Dauer.
 2. Schätze die Größe:
    - S = unter 2 Minuten
    - M = 2 bis 10 Minuten
    - L = über 10 Minuten
-3. Protokolliere sie: `python3 ~/.claude/dev-habits/log.py estimate <S|M|L>`
+3. Protokolliere sie: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" estimate <S|M|L>`
 4. Sag dem Menschen in einer Zeile die Größe.
 
 Lag deine Schätzung zuletzt oft daneben, korrigiere dich in diese Richtung.
@@ -46,13 +46,13 @@ Nie mehr als ein Hinweis pro Aufgabe.
 ## 3. Korrekturen zählen
 
 Wenn der Mensch dich korrigiert oder ein Ergebnis zurückweist, protokolliere:
-`python3 ~/.claude/dev-habits/log.py correction <kurzes-thema>`
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" correction <kurzes-thema>`
 Das Thema ist ein Stichwort wie `tests` oder `namensgebung`, nie Code.
 
 ## 4. Plan zuerst
 
 Beginnt eine Aufgabe mit einem Plan oder einer Spec, protokolliere
-`python3 ~/.claude/dev-habits/log.py plan yes`, sonst `plan no`.
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" plan yes`, sonst `plan no`.
 
 ## Grenzen
 

@@ -1,0 +1,15 @@
+{
+  "name": "dev-habits",
+  "displayName": "dev-habits",
+  "version": "0.1.0",
+  "description": "Hält Entwickler beim Arbeiten mit KI-Agenten im Fokus: Größenschätzung, Fokus-Ritual für die Wartezeit, Messung und kurze Retro.",
+  "author": {
+    "name": "Christoph Kofler",
+    "email": "christoph@ultraleicht.consulting",
+    "url": "https://futurehabits.at"
+  },
+  "homepage": "https://github.com/FutureHabits/dev-habits",
+  "repository": "https://github.com/FutureHabits/dev-habits",
+  "license": "MIT",
+  "keywords": ["habits", "focus", "agents", "retro", "productivity"]
+}

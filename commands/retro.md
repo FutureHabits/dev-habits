@@ -4,7 +4,7 @@ description: Kurze Retro der Session mit dev-habits
 
 Führe eine kurze Retrospektive dieser Session durch:
 
-1. Lies das Logbuch: `python3 ~/.claude/dev-habits/log.py history`
+1. Lies das Logbuch: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" history`
    und die Korrekturen dieser Session in ~/.dev-habits/log.jsonl.
 2. Fasse in höchstens drei Sätzen zusammen: Wie gut lagen deine
    Größenschätzungen? Wo hast du korrigiert werden müssen?
@@ -15,4 +15,4 @@ Führe eine kurze Retrospektive dieser Session durch:
    Keine suggestiven Fragen.
 5. Frag zum Schluss: "Wie fokussiert warst du, von 1 bis 5?"
    und protokolliere die Antwort mit
-   `python3 ~/.claude/dev-habits/log.py focus <zahl>`.
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" focus <zahl>`.
