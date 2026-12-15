@@ -1,0 +1,15 @@
+{
+  "name": "futurehabits",
+  "description": "Plugins von FutureHabits für gute Gewohnheiten im Umgang mit KI-Agenten.",
+  "owner": {
+    "name": "Christoph Kofler",
+    "url": "https://futurehabits.at"
+  },
+  "plugins": [
+    {
+      "name": "dev-habits",
+      "source": "./",
+      "description": "Fokus-Coach für die Arbeit mit KI-Agenten: Schätzung, Wartezeit-Ritual, Messung, Retro."
+    }
+  ]
+}

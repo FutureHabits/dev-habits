@@ -4,9 +4,9 @@
 > Dieses Repo gehört zu einem laufenden Versuch mit einer kleinen Gruppe von Entwicklern.
 > Es kann sich jederzeit ändern und ist noch nicht für den produktiven Einsatz gedacht.
 
-Ein kleiner Skill für Claude Code, der beim Arbeiten mit KI-Agenten im Fokus hält.
+Ein Plugin für Claude Code, das beim Arbeiten mit KI-Agenten im Fokus hält.
 
-## Was er tut
+## Was es tut
 
 - **Vor jeder größeren Aufgabe** schätzt der Agent die Größe (S, M, L) und gibt
   genau einen Hinweis, wie du die Wartezeit nutzt, statt ins Multitasking zu springen.
@@ -14,41 +14,53 @@ Ein kleiner Skill für Claude Code, der beim Arbeiten mit KI-Agenten im Fokus h�
   und ob du allein oder im Team arbeitest.
 - **Hooks** messen deterministisch, wie lange der Agent arbeitet und wie lange es
   dauert, bis du wieder reagierst.
-- **/dev-habits-retro** am Ende einer Session: kurze Zusammenfassung, höchstens eine
+- **/dev-habits:retro** am Ende einer Session: kurze Zusammenfassung, höchstens eine
   vorgeschlagene Regel, eine offene Frage, eine Fokusfrage von 1 bis 5.
 
-## Installation (macOS / Linux)
+## Installation
 
-```bash
-git clone https://github.com/FutureHabits/dev-habits.git
-cd dev-habits
-bash install.sh
+In Claude Code:
+
+```
+/plugin marketplace add FutureHabits/dev-habits
+/plugin install dev-habits@futurehabits
 ```
 
-Danach Claude Code neu starten. Das Skript legt vor jeder Änderung an
-`~/.claude/settings.json` eine Sicherungskopie an.
+Oder im Terminal:
 
-Entfernen: `bash uninstall.sh`
+```bash
+claude plugin marketplace add FutureHabits/dev-habits
+claude plugin install dev-habits@futurehabits
+```
 
-## Lizenz
+Danach Claude Code neu starten. Deine `settings.json` wird nicht verändert.
 
-MIT, siehe LICENSE.
+Updates: `/plugin update dev-habits@futurehabits`
+Entfernen: `/plugin uninstall dev-habits@futurehabits`
+
+Voraussetzung: `python3` muss installiert sein (auf macOS über `xcode-select --install`).
 
 ## Datenschutz
 
 Das Logbuch liegt nur bei dir in `~/.dev-habits/log.jsonl`. Es enthält Zeitstempel,
 Größen, Kategorien und Zähler. Kein Code, keine Prompts, keine Projektnamen.
-Repositories werden nur als Hash gespeichert.
+Repositories werden nur als Hash gespeichert. Das Logbuch bleibt erhalten, wenn du
+das Plugin entfernst.
 
 ## Report
 
-Am Ende des Tests:
+Am Ende des Tests in Claude Code:
 
-```bash
-python3 ~/.claude/dev-habits/log.py report > dev-habits-report.json
+```
+/dev-habits:report
 ```
 
+Das legt `dev-habits-report.json` im aktuellen Verzeichnis an und zeigt dir den Inhalt.
 Schau dir die Datei an, bevor du sie weitergibst. Sie enthält nur Kennzahlen.
+
+## Lizenz
+
+MIT, siehe LICENSE.
 
 ## Bekannte Grenzen
 
