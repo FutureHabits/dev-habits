@@ -19,12 +19,23 @@ Ein Plugin für Claude Code, das beim Arbeiten mit KI-Agenten im Fokus hält.
 
 ## Installation
 
-In Claude Code:
+In Claude Code, **jeden Befehl einzeln** eingeben und mit Enter bestätigen:
 
-```
-/plugin marketplace add FutureHabits/dev-habits
-/plugin install dev-habits@futurehabits
-```
+1. Marketplace hinzufügen:
+
+   ```
+   /plugin marketplace add FutureHabits/dev-habits
+   ```
+
+2. Plugin installieren (entfällt, wenn du es im Dialog nach Schritt 1 schon installiert hast):
+
+   ```
+   /plugin install dev-habits@futurehabits
+   ```
+
+3. Claude Code neu starten.
+
+Prüfen: `/dev-habits:` eintippen. Werden `retro` und `report` vorgeschlagen, ist das Plugin aktiv.
 
 Oder im Terminal:
 
