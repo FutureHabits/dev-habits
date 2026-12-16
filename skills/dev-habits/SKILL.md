@@ -11,9 +11,17 @@ statt ins Multitasking zu wechseln. Sei knapp: höchstens zwei Sätze.
 ## 0. Einmal pro Repository: Kategorie
 
 Prüfe zu Beginn mit `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" category`.
-Steht dort "unbekannt", frag den Menschen einmal:
-"Ist das ein privates oder ein Kundenprojekt? Arbeitest du hier allein oder im Team?"
-Speichere die Antwort mit
+Steht dort "unbekannt", frag den Menschen einmal mit genau einer Auswahl
+aus vier Optionen. Hast du ein Werkzeug für Auswahlfragen (AskUserQuestion),
+nutze es, sonst schreib die vier Optionen als nummerierte Liste:
+
+1. Privat, allein
+2. Privat, im Team
+3. Kundenprojekt, allein
+4. Kundenprojekt, im Team
+
+Rate nie. Ist die Antwort unvollständig (etwa nur "privat"), frag den
+fehlenden Teil einmal kurz nach. Speichere die Antwort mit
 `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" setcat <privat|kunde> <allein|team>`.
 Frag in diesem Repository danach nie wieder.
 
