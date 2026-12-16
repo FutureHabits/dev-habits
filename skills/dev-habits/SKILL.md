@@ -25,6 +25,8 @@ es sofort von deiner normalen Arbeit unterscheidet:
 - Die Leiste zeigt die Größe: S `[#---]`, M `[##--]`, L `[####]`.
 - Nur ASCII-Zeichen im Rahmen, damit er in jedem Terminal gleich aussieht.
 - Deine eigentliche Arbeit und Antworten stehen außerhalb des Rahmens.
+- Der Rahmen gilt nur für Text. Eine Frage, die du über ein Auswahl-Werkzeug
+  (AskUserQuestion) stellst, bekommt keinen Rahmen.
 
 ## 0. Einmal pro Repository: Kategorie
 

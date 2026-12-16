@@ -84,4 +84,7 @@ MIT, siehe LICENSE.
 
 - Ob der Agent die Schätzung wirklich jedes Mal aufruft, ist nicht garantiert.
   Genau das wird im Versuch beobachtet.
-- Funktioniert nur in Claude Code. In Claude Desktop gibt es keine Hooks.
+- Gemessen wird verlässlich in Claude Code im Terminal und im Code-Tab der
+  Desktop-App. In Cloud-Sessions laufen die Hooks auch, schreiben aber in ein
+  Logbuch, das mit der Session wieder verschwindet. Andere Oberflächen sind
+  noch nicht getestet.
