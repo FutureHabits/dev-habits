@@ -77,10 +77,8 @@ def size_of(seconds):
     return "S" if seconds < 120 else "M" if seconds <= 600 else "L"
 
 
-def report():
-    """Zusammenfassung ohne Rohdaten. Diese Ausgabe schickt der Tester weiter."""
-    from collections import Counter
-    ev = read_all()
+def tasks_of(ev):
+    """Aufgaben = Runden zwischen zwei Schätzungen, mit Kategorie und Dauer."""
     tasks, cur, cat = [], None, UNKNOWN
     for e in ev:
         if e["event"] == "start":
@@ -93,6 +91,29 @@ def report():
             cur["dauer_s"] += e["duration_s"]
     if cur:
         tasks.append(cur)
+    return tasks
+
+
+def today():
+    """Eine Zeile für das Memory: nur Zahlen von heute, keine Namen, keine Themen."""
+    lt = time.localtime()
+    midnight = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
+    tasks = tasks_of([e for e in read_all() if e["ts"] >= midnight])
+    hits = sum(size_of(t["dauer_s"]) == t["size"] for t in tasks)
+    kontexte = sorted({t["kontext"] for t in tasks if t["kontext"] != "unbekannt"})
+    line = f"{time.strftime('%Y-%m-%d')}: dev-habits {len(tasks)} Aufgaben"
+    if tasks:
+        line += f", Schätzung {hits}/{len(tasks)} richtig"
+    if kontexte:
+        line += f", {'/'.join(kontexte)}"
+    print(line)
+
+
+def report():
+    """Zusammenfassung ohne Rohdaten. Diese Ausgabe schickt der Tester weiter."""
+    from collections import Counter
+    ev = read_all()
+    tasks = tasks_of(ev)
     # Rückkehrzeiten über einer Stunde sind Pausen, keine Wartezeit: weglassen
     returns = [e.get("return_s") for e in ev if e["event"] == "start"
                and e.get("return_s") is not None and e["return_s"] <= 3600]
@@ -150,12 +171,14 @@ def main():
         write("focus", score=max(1, min(5, score)))
     elif cmd == "report":
         report()
+    elif cmd == "today":
+        today()
     elif cmd == "history":
         rows = [e for e in read_all() if e["event"] in ("estimate", "stop")][-20:]
         for e in rows:
             print(e["event"], e.get("size", ""), e.get("duration_s", ""))
     else:
-        sys.exit("Befehle: start stop category setcat estimate correction plan focus report history")
+        sys.exit("Befehle: start stop category setcat estimate correction plan focus report today history")
 
 
 if __name__ == "__main__":

@@ -15,7 +15,8 @@ Ein Plugin für Claude Code, das beim Arbeiten mit KI-Agenten im Fokus hält.
 - **Hooks** messen deterministisch, wie lange der Agent arbeitet und wie lange es
   dauert, bis du wieder reagierst.
 - **/dev-habits:retro** am Ende einer Session: kurze Zusammenfassung, höchstens eine
-  vorgeschlagene Regel, eine offene Frage, eine Fokusfrage von 1 bis 5.
+  vorgeschlagene Regel, eine offene Frage, eine Fokusfrage von 1 bis 5 und, wenn du
+  zustimmst, eine Zusammenfassungszeile in deinem Claude-Memory.
 
 ## Installation
 
@@ -57,6 +58,12 @@ Das Logbuch liegt nur bei dir in `~/.dev-habits/log.jsonl`. Es enthält Zeitstem
 Größen, Kategorien und Zähler. Kein Code, keine Prompts, keine Projektnamen.
 Repositories werden nur als Hash gespeichert. Das Logbuch bleibt erhalten, wenn du
 das Plugin entfernst.
+
+**Ausnahme, nur mit deiner Zustimmung:** Hat deine Claude-Umgebung ein Memory,
+bietet `/dev-habits:retro` am Ende an, eine einzige Zusammenfassungszeile dort
+zu speichern, zum Beispiel `2026-12-16: dev-habits 4 Aufgaben, Schätzung 3/4 richtig, privat`.
+Du siehst die Zeile vorher wörtlich und entscheidest jedes Mal neu. Ohne dein Ja
+wird nichts gespeichert. In Dateien deines Projekts schreibt das Plugin nie.
 
 ## Report
 
