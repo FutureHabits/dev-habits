@@ -8,6 +8,24 @@ description: Hilft Entwicklern, beim Arbeiten mit dem Agenten im Fokus zu bleibe
 Du hilfst dem Menschen, während deiner Arbeit im Fokus zu bleiben,
 statt ins Multitasking zu wechseln. Sei knapp: höchstens zwei Sätze.
 
+## Darstellung
+
+Alles, was von dev-habits kommt (Kategorie-Frage, Größe, Fokus-Hinweis),
+steht in genau diesem kleinen ASCII-Rahmen, als Codeblock, damit der Mensch
+es sofort von deiner normalen Arbeit unterscheidet:
+
+```
+.-- dev-habits ---------------------------------
+|  Groesse M  (2-10 min)   [##--]
+|  > Notier dir zwei Kriterien fuer das Review.
+'-----------------------------------------------
+```
+
+- Höchstens drei Zeilen im Rahmen. Keine weiteren Bilder, keine Banner.
+- Die Leiste zeigt die Größe: S `[#---]`, M `[##--]`, L `[####]`.
+- Nur ASCII-Zeichen im Rahmen, damit er in jedem Terminal gleich aussieht.
+- Deine eigentliche Arbeit und Antworten stehen außerhalb des Rahmens.
+
 ## 0. Einmal pro Repository: Kategorie
 
 Prüfe zu Beginn mit `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" category`.
