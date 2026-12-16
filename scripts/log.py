@@ -13,6 +13,15 @@ def now():
     return time.time()
 
 
+def plugin_version():
+    """Version aus .claude-plugin/plugin.json, damit Reports zuordenbar sind."""
+    try:
+        manifest = Path(__file__).resolve().parent.parent / ".claude-plugin" / "plugin.json"
+        return json.loads(manifest.read_text()).get("version", "unbekannt")
+    except Exception:
+        return "unbekannt"
+
+
 def write(event, **data):
     BASE.mkdir(exist_ok=True)
     entry = {"ts": now(), "event": event, **data}
@@ -120,7 +129,9 @@ def report():
     corrections = [e.get("topic", "") for e in ev if e["event"] == "correction"]
     plans = [e["value"] for e in ev if e["event"] == "plan"]
     focus = [e["score"] for e in ev if e["event"] == "focus"]
+    versions = sorted({e.get("version") for e in ev if e["event"] == "start" and e.get("version")})
     rep = {
+        "plugin_versionen": versions,
         "aufgaben": len(tasks),
         "aufgaben_je_kategorie": dict(Counter(f"{t['kontext']}/{t['team']}" for t in tasks)),
         "schaetzung_trefferquote": round(sum(size_of(t["dauer_s"]) == t["size"] for t in tasks) / len(tasks), 2) if tasks else None,
@@ -141,7 +152,7 @@ def main():
         p = hook_payload()
         last_stop = next((e for e in reversed(read_all()) if e["event"] == "stop"), None)
         ret = round(now() - last_stop["ts"]) if last_stop else None
-        write("start", session=p.get("session_id"), return_s=ret,
+        write("start", session=p.get("session_id"), return_s=ret, version=plugin_version(),
               **category(p.get("cwd", os.getcwd())))
     elif cmd == "stop":  # Hook Stop: der Agent ist fertig
         p = hook_payload()
