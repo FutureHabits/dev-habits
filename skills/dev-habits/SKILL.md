@@ -71,6 +71,47 @@ Gib direkt nach der Größe genau einen Hinweis, passend zur Größe:
 Formuliere den Hinweis frei, aber offen und nicht suggestiv.
 Nie mehr als ein Hinweis pro Aufgabe.
 
+## 2b. Gamification Mode (nur wenn eingeschaltet)
+
+Prüf vor jeder Aufgabe der Größe M oder L:
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" gamification status`
+
+Steht dort `on` und ist das aktuelle Verzeichnis ein Git-Repository, ersetzt
+das Vorhersage-Spiel den Hinweis aus Abschnitt 2. Sonst gilt Abschnitt 2.
+
+1. Merk dir vor Arbeitsbeginn die bereits geänderten Dateien:
+   `git status --porcelain`
+2. Stell im Rahmen genau diese Frage und biete die Pause gleichwertig an:
+
+   ```
+   .-- dev-habits : Gamification Mode -------------
+   |  Groesse M  (2-10 min)   [##--]
+   |  > Tipp: Welche Dateien werde ich aendern?
+   |    Oder: "Pause" -- auch das ist eine gute Wahl.
+   '-----------------------------------------------
+   ```
+
+3. Fang **sofort** mit der Arbeit an. Warte nicht auf die Antwort.
+   Der Mensch antwortet, während du arbeitest.
+4. Am Ende vergleichst du den Tipp mit der Wirklichkeit, und zwar nur über
+   `git status --porcelain` (neu geänderte Dateien gegenüber Schritt 1),
+   nie aus deiner Erinnerung. Zeig das Ergebnis im Rahmen:
+
+   ```
+   .-- dev-habits : Vorhersage --------------------
+   |  Getroffen  2 von 3   [###-]
+   |  Uebersehen: 1 Datei
+   '-----------------------------------------------
+   ```
+
+5. Protokolliere nur Zahlen, nie Dateinamen:
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" predict <treffer> <geaenderte-dateien>`
+   Hat der Mensch nicht getippt oder "Pause" gewählt:
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" predict skip`
+   Ein übersprungenes Spiel kommentierst du nicht. Nie nachfragen, nie drängen.
+
+Ein- und ausschalten mit `/dev-habits:gamification-mode`.
+
 ## 3. Korrekturen zählen
 
 Wenn der Mensch dich korrigiert oder ein Ergebnis zurückweist, protokolliere:

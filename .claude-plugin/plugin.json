@@ -1,7 +1,7 @@
 {
   "name": "dev-habits",
   "displayName": "dev-habits",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "description": "Hält Entwickler beim Arbeiten mit KI-Agenten im Fokus: Größenschätzung, Fokus-Ritual für die Wartezeit, Messung und kurze Retro.",
   "author": {
     "name": "Christoph Kofler",

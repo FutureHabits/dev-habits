@@ -18,6 +18,24 @@ Ein Plugin für Claude Code, das beim Arbeiten mit KI-Agenten im Fokus hält.
   vorgeschlagene Regel, eine offene Frage, eine Fokusfrage von 1 bis 5 und, wenn du
   zustimmst, eine Zusammenfassungszeile in deinem Claude-Memory.
 
+## Gamification Mode (optional, standardmäßig aus)
+
+```
+/dev-habits:gamification-mode on
+```
+
+Bei Aufgaben der Größe M oder L in einem Git-Repository ersetzt ein
+Vorhersage-Spiel den Fokus-Hinweis: Während der Agent arbeitet, tippst du,
+welche Dateien er ändern wird. Am Ende wird dein Tipp gegen `git status`
+abgeglichen, nicht gegen die Erinnerung des Agenten. "Pause" ist immer eine
+gültige Antwort. Gespeichert werden nur Zahlen (Treffer, Gesamt), keine Dateinamen.
+
+Der Report trennt alle Kennzahlen nach `ohne_spiel` und `mit_spiel`. So lässt
+sich vergleichen, ob das Spiel etwas verändert, etwa zwei Wochen ohne und zwei
+Wochen mit eingeschaltetem Modus.
+
+Ausschalten: `/dev-habits:gamification-mode off`
+
 ## Installation
 
 In Claude Code, **jeden Befehl einzeln** eingeben und mit Enter bestätigen:
