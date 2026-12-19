@@ -6,6 +6,7 @@ from pathlib import Path
 BASE = Path.home() / ".dev-habits"
 LOG = BASE / "log.jsonl"
 REPOS = BASE / "repos.json"
+PREFS = BASE / "prefs.json"
 UNKNOWN = {"kontext": "unbekannt", "team": "unbekannt"}
 
 
@@ -41,30 +42,43 @@ def read_all():
     return out
 
 
+def load_json(path):
+    try:
+        return json.loads(path.read_text()) if path.exists() else {}
+    except ValueError:
+        return {}
+
+
 def repo_key(cwd):
     """Nur ein Hash des Pfads, nie der Pfad oder Projektname selbst."""
     return hashlib.sha256(cwd.encode()).hexdigest()[:16]
 
 
-def load_repos():
-    try:
-        return json.loads(REPOS.read_text()) if REPOS.exists() else {}
-    except ValueError:
-        return {}
-
-
 def category(cwd):
     """Kategorie, die der Mensch einmal pro Repository angegeben hat."""
-    return load_repos().get(repo_key(cwd), UNKNOWN)
+    return load_json(REPOS).get(repo_key(cwd), UNKNOWN)
 
 
 def set_category(cwd, kontext, team):
     if kontext not in ("privat", "kunde") or team not in ("allein", "team"):
         sys.exit("Erwartet: setcat <privat|kunde> <allein|team>")
-    repos = load_repos()
+    repos = load_json(REPOS)
     repos[repo_key(cwd)] = {"kontext": kontext, "team": team}
     BASE.mkdir(exist_ok=True)
     REPOS.write_text(json.dumps(repos))
+
+
+def game_on():
+    """Gamification Mode: global für den Menschen, standardmäßig aus."""
+    return bool(load_json(PREFS).get("gamification", False))
+
+
+def set_game(on):
+    prefs = load_json(PREFS)
+    prefs["gamification"] = on
+    BASE.mkdir(exist_ok=True)
+    PREFS.write_text(json.dumps(prefs))
+    write("gamification", on=on)
 
 
 def hook_payload():
@@ -87,20 +101,31 @@ def size_of(seconds):
 
 
 def tasks_of(ev):
-    """Aufgaben = Runden zwischen zwei Schätzungen, mit Kategorie und Dauer."""
-    tasks, cur, cat = [], None, UNKNOWN
+    """Aufgaben = Runden zwischen zwei Schätzungen, mit Kategorie, Modus und Dauer."""
+    tasks, cur, cat, game = [], None, UNKNOWN, False
     for e in ev:
         if e["event"] == "start":
             cat = {"kontext": e.get("kontext", "unbekannt"), "team": e.get("team", "unbekannt")}
+            game = bool(e.get("game", False))
         elif e["event"] == "estimate":
             if cur:
                 tasks.append(cur)
-            cur = {"size": e["size"], "dauer_s": 0, **cat}
+            cur = {"size": e["size"], "dauer_s": 0, "game": game, **cat}
         elif e["event"] == "stop" and cur and e.get("duration_s"):
             cur["dauer_s"] += e["duration_s"]
     if cur:
         tasks.append(cur)
     return tasks
+
+
+def with_mode(ev):
+    """Jedes Ereignis bekommt den Modus des letzten start-Ereignisses davor."""
+    game, out = False, []
+    for e in ev:
+        if e["event"] == "start":
+            game = bool(e.get("game", False))
+        out.append({**e, "_game": game})
+    return out
 
 
 def today():
@@ -118,20 +143,19 @@ def today():
     print(line)
 
 
-def report():
-    """Zusammenfassung ohne Rohdaten. Diese Ausgabe schickt der Tester weiter."""
+def mode_stats(ev, tasks):
+    """Kennzahlen für einen Modus (mit oder ohne Spiel)."""
     from collections import Counter
-    ev = read_all()
-    tasks = tasks_of(ev)
-    # Rückkehrzeiten über einer Stunde sind Pausen, keine Wartezeit: weglassen
     returns = [e.get("return_s") for e in ev if e["event"] == "start"
                and e.get("return_s") is not None and e["return_s"] <= 3600]
     corrections = [e.get("topic", "") for e in ev if e["event"] == "correction"]
     plans = [e["value"] for e in ev if e["event"] == "plan"]
     focus = [e["score"] for e in ev if e["event"] == "focus"]
-    versions = sorted({e.get("version") for e in ev if e["event"] == "start" and e.get("version")})
-    rep = {
-        "plugin_versionen": versions,
+    preds = [e for e in ev if e["event"] == "predict"]
+    played = [p for p in preds if not p.get("skipped")]
+    p_hits = sum(p.get("hits", 0) for p in played)
+    p_total = sum(p.get("total", 0) for p in played)
+    return {
         "aufgaben": len(tasks),
         "aufgaben_je_kategorie": dict(Counter(f"{t['kontext']}/{t['team']}" for t in tasks)),
         "schaetzung_trefferquote": round(sum(size_of(t["dauer_s"]) == t["size"] for t in tasks) / len(tasks), 2) if tasks else None,
@@ -142,7 +166,21 @@ def report():
         "plan_zuerst_quote": round(plans.count("yes") / len(plans), 2) if plans else None,
         "fokus_schnitt": round(sum(focus) / len(focus), 1) if focus else None,
         "retros": len(focus),
+        "vorhersagen_gespielt": len(played),
+        "vorhersagen_uebersprungen": len(preds) - len(played),
+        "vorhersage_trefferquote": round(p_hits / p_total, 2) if p_total else None,
     }
+
+
+def report():
+    """Zusammenfassung ohne Rohdaten. Diese Ausgabe schickt der Tester weiter."""
+    ev = with_mode(read_all())
+    tasks = tasks_of(ev)
+    versions = sorted({e.get("version") for e in ev if e["event"] == "start" and e.get("version")})
+    rep = {"plugin_versionen": versions}
+    for name, flag in (("ohne_spiel", False), ("mit_spiel", True)):
+        rep[name] = mode_stats([e for e in ev if e["_game"] == flag],
+                               [t for t in tasks if t["game"] == flag])
     print(json.dumps(rep, indent=2, ensure_ascii=False))
 
 
@@ -153,7 +191,7 @@ def main():
         last_stop = next((e for e in reversed(read_all()) if e["event"] == "stop"), None)
         ret = round(now() - last_stop["ts"]) if last_stop else None
         write("start", session=p.get("session_id"), return_s=ret, version=plugin_version(),
-              **category(p.get("cwd", os.getcwd())))
+              game=game_on(), **category(p.get("cwd", os.getcwd())))
     elif cmd == "stop":  # Hook Stop: der Agent ist fertig
         p = hook_payload()
         last_start = next((e for e in reversed(read_all()) if e["event"] == "start"), None)
@@ -165,6 +203,24 @@ def main():
         if len(sys.argv) < 4:
             sys.exit("Erwartet: setcat <privat|kunde> <allein|team>")
         set_category(os.getcwd(), sys.argv[2], sys.argv[3])
+    elif cmd == "gamification":  # an | aus | status
+        arg = sys.argv[2].lower() if len(sys.argv) > 2 else "status"
+        if arg in ("on", "an", "ein"):
+            set_game(True)
+        elif arg in ("off", "aus"):
+            set_game(False)
+        elif arg != "status":
+            sys.exit("Erwartet: gamification <on|off|status>")
+        print("on" if game_on() else "off")
+    elif cmd == "predict":   # predict <treffer> <gesamt>  oder  predict skip
+        if len(sys.argv) > 2 and sys.argv[2] == "skip":
+            write("predict", skipped=True)
+        else:
+            try:
+                hits, total = int(sys.argv[2]), int(sys.argv[3])
+            except (IndexError, ValueError):
+                sys.exit("Erwartet: predict <treffer> <gesamt> | predict skip")
+            write("predict", hits=max(0, min(hits, total)), total=max(0, total))
     elif cmd == "estimate":
         size = sys.argv[2].upper() if len(sys.argv) > 2 else ""
         if size not in ("S", "M", "L"):
@@ -189,7 +245,8 @@ def main():
         for e in rows:
             print(e["event"], e.get("size", ""), e.get("duration_s", ""))
     else:
-        sys.exit("Befehle: start stop category setcat estimate correction plan focus report today history")
+        sys.exit("Befehle: start stop category setcat gamification predict estimate "
+                 "correction plan focus report today history")
 
 
 if __name__ == "__main__":
