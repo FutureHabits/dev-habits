@@ -81,6 +81,24 @@ def set_game(on):
     write("gamification", on=on)
 
 
+# Spiele im Gamification Mode. "git": braucht ein Git-Repository.
+# "pruefung": deterministisch (gegen Git/Tests) oder urteil (Agent prüft mit Beleg).
+GAMES = {
+    "vorhersage": {"git": True,  "pruefung": "deterministisch"},
+    "risiko":     {"git": True,  "pruefung": "urteil"},
+    "randfall":   {"git": False, "pruefung": "urteil"},
+    "kriterien":  {"git": False, "pruefung": "urteil"},
+    "erklaeren":  {"git": False, "pruefung": "urteil"},
+}
+
+
+def next_game(has_git):
+    """Reihum, bestimmt vom Skript, nicht vom Agenten."""
+    pool = [g for g, m in GAMES.items() if has_git or not m["git"]]
+    played = sum(1 for e in read_all() if e["event"] == "game")
+    return pool[played % len(pool)]
+
+
 def hook_payload():
     try:
         return json.load(sys.stdin)
@@ -151,10 +169,18 @@ def mode_stats(ev, tasks):
     corrections = [e.get("topic", "") for e in ev if e["event"] == "correction"]
     plans = [e["value"] for e in ev if e["event"] == "plan"]
     focus = [e["score"] for e in ev if e["event"] == "focus"]
-    preds = [e for e in ev if e["event"] == "predict"]
-    played = [p for p in preds if not p.get("skipped")]
-    p_hits = sum(p.get("hits", 0) for p in played)
-    p_total = sum(p.get("total", 0) for p in played)
+    games = {}
+    for g in GAMES:
+        runs = [e for e in ev if e["event"] == "game" and e.get("name") == g]
+        played = [r for r in runs if not r.get("skipped")]
+        hits = sum(r.get("hits", 0) for r in played)
+        total = sum(r.get("total", 0) for r in played)
+        games[g] = {
+            "gespielt": len(played),
+            "uebersprungen": len(runs) - len(played),
+            "trefferquote": round(hits / total, 2) if total else None,
+            "pruefung": GAMES[g]["pruefung"],
+        }
     return {
         "aufgaben": len(tasks),
         "aufgaben_je_kategorie": dict(Counter(f"{t['kontext']}/{t['team']}" for t in tasks)),
@@ -166,9 +192,7 @@ def mode_stats(ev, tasks):
         "plan_zuerst_quote": round(plans.count("yes") / len(plans), 2) if plans else None,
         "fokus_schnitt": round(sum(focus) / len(focus), 1) if focus else None,
         "retros": len(focus),
-        "vorhersagen_gespielt": len(played),
-        "vorhersagen_uebersprungen": len(preds) - len(played),
-        "vorhersage_trefferquote": round(p_hits / p_total, 2) if p_total else None,
+        "spiele": games,
     }
 
 
@@ -212,15 +236,20 @@ def main():
         elif arg != "status":
             sys.exit("Erwartet: gamification <on|off|status>")
         print("on" if game_on() else "off")
-    elif cmd == "predict":   # predict <treffer> <gesamt>  oder  predict skip
-        if len(sys.argv) > 2 and sys.argv[2] == "skip":
-            write("predict", skipped=True)
+    elif cmd == "nextgame":  # nextgame <git|nogit>: welches Spiel ist dran
+        print(next_game(len(sys.argv) > 2 and sys.argv[2] == "git"))
+    elif cmd == "game":      # game <name> <treffer> <gesamt>  oder  game <name> skip
+        name = sys.argv[2] if len(sys.argv) > 2 else ""
+        if name not in GAMES:
+            sys.exit("Erwartet: game <" + "|".join(GAMES) + "> <treffer> <gesamt> | skip")
+        if len(sys.argv) > 3 and sys.argv[3] == "skip":
+            write("game", name=name, skipped=True)
         else:
             try:
-                hits, total = int(sys.argv[2]), int(sys.argv[3])
+                hits, total = int(sys.argv[3]), int(sys.argv[4])
             except (IndexError, ValueError):
-                sys.exit("Erwartet: predict <treffer> <gesamt> | predict skip")
-            write("predict", hits=max(0, min(hits, total)), total=max(0, total))
+                sys.exit(f"Erwartet: game {name} <treffer> <gesamt> | game {name} skip")
+            write("game", name=name, hits=max(0, min(hits, total)), total=max(0, total))
     elif cmd == "estimate":
         size = sys.argv[2].upper() if len(sys.argv) > 2 else ""
         if size not in ("S", "M", "L"):
@@ -245,7 +274,7 @@ def main():
         for e in rows:
             print(e["event"], e.get("size", ""), e.get("duration_s", ""))
     else:
-        sys.exit("Befehle: start stop category setcat gamification predict estimate "
+        sys.exit("Befehle: start stop category setcat gamification nextgame game estimate "
                  "correction plan focus report today history")
 
 

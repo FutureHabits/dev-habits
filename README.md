@@ -24,11 +24,23 @@ Ein Plugin für Claude Code, das beim Arbeiten mit KI-Agenten im Fokus hält.
 /dev-habits:gamification-mode on
 ```
 
-Bei Aufgaben der Größe M oder L in einem Git-Repository ersetzt ein
-Vorhersage-Spiel den Fokus-Hinweis: Während der Agent arbeitet, tippst du,
-welche Dateien er ändern wird. Am Ende wird dein Tipp gegen `git status`
-abgeglichen, nicht gegen die Erinnerung des Agenten. "Pause" ist immer eine
-gültige Antwort. Gespeichert werden nur Zahlen (Treffer, Gesamt), keine Dateinamen.
+Bei Aufgaben der Größe M oder L ersetzt ein kurzes Spiel den Fokus-Hinweis.
+Während der Agent arbeitet, beantwortest du eine Frage zur Aufgabe, am Ende
+wird geprüft. Welches Spiel dran ist, bestimmt das Skript reihum:
+
+| Spiel | Frage | Geprüft | braucht Git |
+|---|---|---|---|
+| Vorhersage | Welche Dateien werden geändert? | gegen `git status`, deterministisch | ja |
+| Risiko | Wo könnte es brechen? | deckt ein Test die Stelle ab? | ja |
+| Randfall | Welcher Sonderfall fehlt? | wird er jetzt behandelt? | nein |
+| Kriterien | Zwei Kriterien vorab | erfüllt oder nicht | nein |
+| Erklären | Wie würdest du es lösen? | Vergleich mit dem Weg des Agenten | nein |
+
+Außer bei der Vorhersage urteilt der Agent selbst, muss jedes Urteil aber mit
+einem Beleg (Test, Datei mit Zeile) begründen. Der Report weist das je Spiel
+als `pruefung: urteil` aus. Keine Punkte, keine Ranglisten, keine Serien.
+"Pause" ist immer eine gültige Antwort. Gespeichert werden nur Zahlen
+(Treffer, Gesamt), keine Dateinamen und keine Antworten.
 
 Der Report trennt alle Kennzahlen nach `ohne_spiel` und `mit_spiel`. So lässt
 sich vergleichen, ob das Spiel etwas verändert, etwa zwei Wochen ohne und zwei
