@@ -8,7 +8,7 @@ Führe eine kurze Retrospektive dieser Session durch:
    und die Korrekturen dieser Session in ~/.dev-habits/log.jsonl.
 2. Zeig die Zahlen als kurzes Markdown-Zitat:
 
-   > **dev-habits · Retro**
+   > **dev-habits Skill · Retro**
    > 4 Aufgaben · Schätzung 3 von 4 richtig · 2 Korrekturen (tests)
 
    Darunter fasst du in höchstens drei Sätzen zusammen: Wie gut lagen deine
