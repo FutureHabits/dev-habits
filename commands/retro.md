@@ -6,18 +6,11 @@ Führe eine kurze Retrospektive dieser Session durch:
 
 1. Lies das Logbuch: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" history`
    und die Korrekturen dieser Session in ~/.dev-habits/log.jsonl.
-2. Zeig die Zahlen in diesem ASCII-Rahmen, als Codeblock:
+2. Zeig die Zahlen als kurzes Markdown-Zitat:
 
-   ```
-   .-- dev-habits retro ---------------------------
-   |  Aufgaben     4
-   |  Schaetzung   [###-]  3/4 richtig
-   |  Korrekturen  2  (tests)
-   '-----------------------------------------------
-   ```
+   > **dev-habits · Retro**
+   > 4 Aufgaben · Schätzung 3 von 4 richtig · 2 Korrekturen (tests)
 
-   Die Leiste hat vier Felder und zeigt den Anteil richtiger Schätzungen.
-   Nur ASCII-Zeichen, höchstens vier Zeilen im Rahmen.
    Darunter fasst du in höchstens drei Sätzen zusammen: Wie gut lagen deine
    Größenschätzungen? Wo hast du korrigiert werden müssen?
 3. Kam eine Korrektur mehrfach vor, schlag genau eine neue Regel für

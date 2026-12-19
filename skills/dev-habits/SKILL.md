@@ -10,23 +10,17 @@ statt ins Multitasking zu wechseln. Sei knapp: höchstens zwei Sätze.
 
 ## Darstellung
 
-Alles, was von dev-habits kommt (Kategorie-Frage, Größe, Fokus-Hinweis),
-steht in genau diesem kleinen ASCII-Rahmen, als Codeblock, damit der Mensch
-es sofort von deiner normalen Arbeit unterscheidet:
+Alles, was von dev-habits kommt (Größe, Fokus-Hinweis, Spiel), schreibst du als
+kurzes Markdown-Zitat mit fettem Etikett. So hebt es sich von deiner Arbeit ab,
+wirkt aber im Chat und im Terminal wie ein normaler Hinweis:
 
-```
-.-- dev-habits ---------------------------------
-|  Groesse M  (2-10 min)   [##--]
-|  > Notier dir zwei Kriterien fuer das Review.
-'-----------------------------------------------
-```
+> **dev-habits** · Größe M, 2 bis 10 Minuten
+> Notier dir zwei Kriterien für das Review.
 
-- Höchstens drei Zeilen im Rahmen. Keine weiteren Bilder, keine Banner.
-- Die Leiste zeigt die Größe: S `[#---]`, M `[##--]`, L `[####]`.
-- Nur ASCII-Zeichen im Rahmen, damit er in jedem Terminal gleich aussieht.
-- Deine eigentliche Arbeit und Antworten stehen außerhalb des Rahmens.
-- Der Rahmen gilt nur für Text. Eine Frage, die du über ein Auswahl-Werkzeug
-  (AskUserQuestion) stellst, bekommt keinen Rahmen.
+- Höchstens zwei Zeilen. Keine Codeblöcke, keine ASCII-Grafik, keine Balken.
+- Deine eigentliche Arbeit und Antworten stehen außerhalb des Zitats.
+- Eine Frage, die du über ein Auswahl-Werkzeug (AskUserQuestion) stellst,
+  bekommt kein Zitat.
 
 ## 0. Einmal pro Repository: Kategorie
 
@@ -87,26 +81,17 @@ sonst `... nextgame nogit`. Spiel genau das Spiel, das es nennt.
 ### Ablauf (für alle Spiele gleich)
 
 1. Im Git-Repository merkst du dir vor Arbeitsbeginn `git status --porcelain`.
-2. Stell die Frage des Spiels im Rahmen und biete die Pause gleichwertig an:
+2. Stell die Frage des Spiels als Zitat und biete die Pause gleichwertig an:
 
-   ```
-   .-- dev-habits : Gamification Mode -------------
-   |  Groesse M  (2-10 min)   [##--]
-   |  > <Frage des Spiels>
-   |    Oder: "Pause" -- auch das ist eine gute Wahl.
-   '-----------------------------------------------
-   ```
+   > **dev-habits** · Größe M, 2 bis 10 Minuten
+   > <Frage des Spiels> Oder: „Pause“, auch das ist eine gute Wahl.
 
 3. Fang **sofort** mit der Arbeit an. Warte nicht auf die Antwort.
    Der Mensch antwortet, während du arbeitest.
-4. Am Ende prüfst du nach der Regel des Spiels und zeigst das Ergebnis im Rahmen:
+4. Am Ende prüfst du nach der Regel des Spiels und zeigst das Ergebnis als Zitat:
 
-   ```
-   .-- dev-habits : <Spiel> -----------------------
-   |  Getroffen  2 von 3   [###-]
-   |  <ein Satz mit Beleg>
-   '-----------------------------------------------
-   ```
+   > **dev-habits** · <Spiel>: 2 von 3 getroffen
+   > <ein Satz mit Beleg>
 
 5. Protokolliere nur Zahlen, nie Dateinamen, Inhalte oder Antworten:
    `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" game <spiel> <treffer> <gesamt>`
