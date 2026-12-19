@@ -14,7 +14,7 @@ Alles, was von dev-habits kommt (Größe, Fokus-Hinweis, Spiel), schreibst du al
 kurzes Markdown-Zitat mit fettem Etikett. So hebt es sich von deiner Arbeit ab,
 wirkt aber im Chat und im Terminal wie ein normaler Hinweis:
 
-> **dev-habits** · Größe M, 2 bis 10 Minuten
+> **dev-habits Skill** · Größe M, 2 bis 10 Minuten
 > Notier dir zwei Kriterien für das Review.
 
 - Höchstens zwei Zeilen. Keine Codeblöcke, keine ASCII-Grafik, keine Balken.
@@ -83,14 +83,14 @@ sonst `... nextgame nogit`. Spiel genau das Spiel, das es nennt.
 1. Im Git-Repository merkst du dir vor Arbeitsbeginn `git status --porcelain`.
 2. Stell die Frage des Spiels als Zitat und biete die Pause gleichwertig an:
 
-   > **dev-habits** · Größe M, 2 bis 10 Minuten
+   > **dev-habits Skill** · Größe M, 2 bis 10 Minuten
    > <Frage des Spiels> Oder: „Pause“, auch das ist eine gute Wahl.
 
 3. Fang **sofort** mit der Arbeit an. Warte nicht auf die Antwort.
    Der Mensch antwortet, während du arbeitest.
 4. Am Ende prüfst du nach der Regel des Spiels und zeigst das Ergebnis als Zitat:
 
-   > **dev-habits** · <Spiel>: 2 von 3 getroffen
+   > **dev-habits Skill** · <Spiel>: 2 von 3 getroffen
    > <ein Satz mit Beleg>
 
 5. Protokolliere nur Zahlen, nie Dateinamen, Inhalte oder Antworten:
