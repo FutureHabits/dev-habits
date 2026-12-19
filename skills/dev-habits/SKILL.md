@@ -76,39 +76,58 @@ Nie mehr als ein Hinweis pro Aufgabe.
 Prüf vor jeder Aufgabe der Größe M oder L:
 `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" gamification status`
 
-Steht dort `on` und ist das aktuelle Verzeichnis ein Git-Repository, ersetzt
-das Vorhersage-Spiel den Hinweis aus Abschnitt 2. Sonst gilt Abschnitt 2.
+Steht dort `off`, gilt Abschnitt 2. Steht dort `on`, ersetzt ein Spiel den
+Hinweis aus Abschnitt 2. Jedes Spiel erzeugt etwas, das dein Review nutzt,
+und wird am Ende geprüft.
 
-1. Merk dir vor Arbeitsbeginn die bereits geänderten Dateien:
-   `git status --porcelain`
-2. Stell im Rahmen genau diese Frage und biete die Pause gleichwertig an:
+**Welches Spiel dran ist, bestimmt das Skript, nicht du:**
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" nextgame git` im Git-Repository,
+sonst `... nextgame nogit`. Spiel genau das Spiel, das es nennt.
+
+### Ablauf (für alle Spiele gleich)
+
+1. Im Git-Repository merkst du dir vor Arbeitsbeginn `git status --porcelain`.
+2. Stell die Frage des Spiels im Rahmen und biete die Pause gleichwertig an:
 
    ```
    .-- dev-habits : Gamification Mode -------------
    |  Groesse M  (2-10 min)   [##--]
-   |  > Tipp: Welche Dateien werde ich aendern?
+   |  > <Frage des Spiels>
    |    Oder: "Pause" -- auch das ist eine gute Wahl.
    '-----------------------------------------------
    ```
 
 3. Fang **sofort** mit der Arbeit an. Warte nicht auf die Antwort.
    Der Mensch antwortet, während du arbeitest.
-4. Am Ende vergleichst du den Tipp mit der Wirklichkeit, und zwar nur über
-   `git status --porcelain` (neu geänderte Dateien gegenüber Schritt 1),
-   nie aus deiner Erinnerung. Zeig das Ergebnis im Rahmen:
+4. Am Ende prüfst du nach der Regel des Spiels und zeigst das Ergebnis im Rahmen:
 
    ```
-   .-- dev-habits : Vorhersage --------------------
+   .-- dev-habits : <Spiel> -----------------------
    |  Getroffen  2 von 3   [###-]
-   |  Uebersehen: 1 Datei
+   |  <ein Satz mit Beleg>
    '-----------------------------------------------
    ```
 
-5. Protokolliere nur Zahlen, nie Dateinamen:
-   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" predict <treffer> <geaenderte-dateien>`
-   Hat der Mensch nicht getippt oder "Pause" gewählt:
-   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" predict skip`
+5. Protokolliere nur Zahlen, nie Dateinamen, Inhalte oder Antworten:
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" game <spiel> <treffer> <gesamt>`
+   Hat der Mensch nicht geantwortet oder "Pause" gewählt:
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" game <spiel> skip`
    Ein übersprungenes Spiel kommentierst du nicht. Nie nachfragen, nie drängen.
+
+### Die Spiele
+
+| Spiel | Frage | Prüfung am Ende | treffer / gesamt |
+|---|---|---|---|
+| `vorhersage` | "Tipp: Welche Dateien werde ich aendern?" | nur über `git status --porcelain` gegenüber Schritt 1, nie aus der Erinnerung | getippte Dateien, die wirklich geändert wurden / tatsächlich geänderte Dateien |
+| `risiko` | "Wo koennte diese Aenderung etwas kaputt machen?" | Hat ein Test diese Stelle geprüft? Nenn den Test oder sag, dass keiner sie prüft. | 1 / 1, wenn ein Test die Stelle abdeckt, sonst 0 / 1 |
+| `randfall` | "Welchen Sonderfall deckt die Aufgabe nicht ab?" | Wird er jetzt behandelt? Zeig die Stelle oder den Test. | 1 / 1, wenn behandelt, sonst 0 / 1 |
+| `kriterien` | "Schreib zwei Kriterien auf, BEVOR du das Ergebnis siehst." | Jedes Kriterium einzeln abhaken, wo möglich mit Testlauf. | erfüllte Kriterien / genannte Kriterien |
+| `erklaeren` | "Wie wuerdest du es loesen? Zwei Saetze." | Vergleich mit deinem tatsächlichen Weg: gleich, teilweise, anders. | gleich = 2/2, teilweise = 1/2, anders = 0/2 |
+
+Bei `risiko`, `randfall`, `kriterien` und `erklaeren` urteilst du selbst. Dann
+gilt: Jedes Urteil braucht einen Beleg (Testname, Datei mit Zeile oder
+Testausgabe). Ohne Beleg zählt es als 0. Ein Treffer ist kein Lob, sondern ein
+Befund: Formuliere neutral, ohne Punkte, Ränge oder Serien.
 
 Ein- und ausschalten mit `/dev-habits:gamification-mode`.
 
