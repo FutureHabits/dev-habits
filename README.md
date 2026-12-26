@@ -90,6 +90,7 @@ In Claude Code, **jeden Befehl einzeln** eingeben und mit Enter bestätigen:
 Beim ersten Start nach der Installation zeigt dev-habits einmal eine kurze Begrüßung:
 was es tut, wo die Daten liegen und welche Befehle es gibt. Nach einem Update
 erscheint einmal ein Hinweis auf die neue Version.
+In Cloud-Sessions erscheint keine Begrüßung.
 
 Prüfen: `/dev-habits:` eintippen. Werden `retro` und `report` vorgeschlagen, ist das Plugin aktiv.
 

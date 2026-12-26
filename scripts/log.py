@@ -84,6 +84,8 @@ def set_game(on):
 def welcome():
     """Hook SessionStart: einmal pro Version eine Begrüßung für den Menschen.
     Erste Installation: was das Plugin tut. Update: nur die neue Version."""
+    if os.environ.get("CLAUDE_CODE_REMOTE", "").lower() in ("1", "true"):
+        return  # Cloud-Session: ~/.dev-habits ist jedes Mal leer, die Begrüßung käme bei jedem Start
     version = plugin_version()
     prefs = load_json(PREFS)
     seen = prefs.get("welcomed_version")
