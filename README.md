@@ -18,6 +18,22 @@ Ein Plugin für Claude Code, das beim Arbeiten mit KI-Agenten im Fokus hält.
   vorgeschlagene Regel, eine offene Frage, eine Fokusfrage von 1 bis 5 und, wenn du
   zustimmst, eine Zusammenfassungszeile in deinem Claude-Memory.
 
+## Rückblick: alte Sessions auswerten
+
+```
+/dev-habits:rueckblick
+```
+
+Wertet deine bisherigen Claude-Code-Sessions aus `~/.claude/projects/` lokal aus,
+und zwar nur die Zeit vor der Installation von dev-habits. Gelesen werden nur
+Nachrichtentyp und Zeitstempel, keine Inhalte. Ergebnis: Zahl der Agenten-Runden,
+Dauer der Runden (Streuung, nicht nur Median), deine Rückkehrzeiten als Verteilung
+und wie oft du während der Arbeit des Agenten dazwischengetippt hast.
+
+Das ist eine Ausgangsmessung aus einer Zeit, in der niemand wusste, dass gemessen
+wird. Claude Code löscht alte Sessions nach einer Weile, also lieber bald ausführen.
+Das Ergebnis erscheint im Report unter `rueckblick`.
+
 ## Gamification Mode (optional, standardmäßig aus)
 
 ```

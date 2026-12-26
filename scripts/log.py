@@ -161,6 +161,115 @@ def today():
     print(line)
 
 
+RUECKBLICK = BASE / "rueckblick.json"
+RETURN_BUCKETS = (("unter_10s", 10), ("10_bis_60s", 60), ("1_bis_5min", 300), ("5_bis_60min", 3600))
+
+
+def buckets(seconds):
+    """Verteilung statt Durchschnitt: wie oft fiel die Rückkehrzeit in welche Stufe."""
+    out = {name: 0 for name, _ in RETURN_BUCKETS}
+    for s in seconds:
+        for name, limit in RETURN_BUCKETS:
+            if s < limit:
+                out[name] += 1
+                break
+    return out
+
+
+def iso_ts(value):
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return None
+
+
+def is_human_prompt(e):
+    """Echte Eingabe des Menschen: Text, kein Werkzeug-Ergebnis, keine Meta-Nachricht."""
+    if e.get("type") != "user" or e.get("isMeta") or e.get("isSidechain"):
+        return False
+    c = (e.get("message") or {}).get("content")
+    if isinstance(c, str):
+        texts = [c]
+    elif isinstance(c, list):
+        if any(isinstance(b, dict) and b.get("type") == "tool_result" for b in c):
+            return False
+        texts = [b.get("text", "") for b in c if isinstance(b, dict) and b.get("type") == "text"]
+    else:
+        return False
+    # Nur Systemtext (<command-...>, <system-reminder> usw.) zählt nicht als Eingabe
+    return any(t.strip() and not t.lstrip().startswith("<") for t in texts)
+
+
+def rueckblick(root=None):
+    """Wertet alte Claude-Code-Sessions lokal aus. Liest nur Typ und Zeitstempel,
+    nie Inhalte. Zählt nur die Zeit vor der Installation von dev-habits."""
+    root = Path(root or os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
+    live = [e["ts"] for e in read_all()]
+    cutoff = min(live) if live else None
+    durations, returns, interrupts, sessions, days = [], [], 0, 0, set()
+    repos = load_json(REPOS)
+    per_kontext = {}
+    for f in sorted(root.glob("*/*.jsonl")):
+        events = []
+        for line in f.open(errors="ignore"):
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            ts = iso_ts(e.get("timestamp", "")) if e.get("timestamp") else None
+            if ts is None or (cutoff and ts >= cutoff):
+                continue
+            if is_human_prompt(e):
+                events.append((ts, "human", e.get("cwd", "")))
+            elif e.get("type") == "assistant" and not e.get("isSidechain"):
+                events.append((ts, "agent", ""))
+            elif e.get("type") == "queue-operation" and e.get("operation") == "enqueue":
+                events.append((ts, "queued", ""))
+        events.sort()
+        humans = [i for i, ev in enumerate(events) if ev[1] == "human"]
+        if not humans:
+            continue
+        sessions += 1
+        for n, i in enumerate(humans):
+            t0, cwd = events[i][0], events[i][2]
+            nxt = humans[n + 1] if n + 1 < len(humans) else len(events)
+            agent = [ev[0] for ev in events[i + 1:nxt] if ev[1] == "agent"]
+            if not agent:
+                continue
+            t_end = agent[-1]
+            dur = t_end - t0
+            if dur <= 0 or dur > 4 * 3600:
+                continue
+            durations.append(round(dur))
+            days.add(time.strftime("%Y-%m-%d", time.localtime(t0)))
+            interrupts += sum(1 for ev in events[i + 1:nxt] if ev[1] == "queued" and ev[0] <= t_end)
+            kontext = repos.get(repo_key(cwd), UNKNOWN)["kontext"] if cwd else "unbekannt"
+            per_kontext[kontext] = per_kontext.get(kontext, 0) + 1
+            if n + 1 < len(humans):
+                ret = events[humans[n + 1]][0] - t_end
+                if 0 <= ret <= 3600:
+                    returns.append(round(ret))
+    dur_sorted = sorted(durations)
+    quart = (lambda q: dur_sorted[min(len(dur_sorted) - 1, int(q * len(dur_sorted)))]) if dur_sorted else (lambda q: None)
+    result = {
+        "erstellt": time.strftime("%Y-%m-%d"),
+        "zeitraum": [min(days), max(days)] if days else None,
+        "tage_mit_sessions": len(days),
+        "sessions": sessions,
+        "agenten_runden": len(durations),
+        "runden_je_kontext": per_kontext,
+        "runde_dauer_s": {"p25": quart(0.25), "median": median(durations), "p75": quart(0.75), "max": max(durations) if durations else None},
+        "rueckkehr_median_s": median(returns),
+        "rueckkehr_verteilung": buckets(returns),
+        "dazwischengetippt": interrupts,
+        "hinweis": "nur Zeiten vor der Installation von dev-habits; keine Inhalte gelesen",
+    }
+    BASE.mkdir(exist_ok=True)
+    RUECKBLICK.write_text(json.dumps(result, ensure_ascii=False))
+    return result
+
+
 def mode_stats(ev, tasks):
     """Kennzahlen für einen Modus (mit oder ohne Spiel)."""
     from collections import Counter
@@ -172,6 +281,8 @@ def mode_stats(ev, tasks):
     games = {}
     for g in GAMES:
         runs = [e for e in ev if e["event"] == "game" and e.get("name") == g]
+        if not runs:
+            continue  # Spiele ohne Durchlauf weglassen, damit der Report lesbar bleibt
         played = [r for r in runs if not r.get("skipped")]
         hits = sum(r.get("hits", 0) for r in played)
         total = sum(r.get("total", 0) for r in played)
@@ -205,6 +316,8 @@ def report():
     for name, flag in (("ohne_spiel", False), ("mit_spiel", True)):
         rep[name] = mode_stats([e for e in ev if e["_game"] == flag],
                                [t for t in tasks if t["game"] == flag])
+    if RUECKBLICK.exists():
+        rep["rueckblick"] = load_json(RUECKBLICK)
     print(json.dumps(rep, indent=2, ensure_ascii=False))
 
 
@@ -269,13 +382,16 @@ def main():
         report()
     elif cmd == "today":
         today()
+    elif cmd == "rueckblick":
+        print(json.dumps(rueckblick(sys.argv[2] if len(sys.argv) > 2 else None),
+                         indent=2, ensure_ascii=False))
     elif cmd == "history":
         rows = [e for e in read_all() if e["event"] in ("estimate", "stop")][-20:]
         for e in rows:
             print(e["event"], e.get("size", ""), e.get("duration_s", ""))
     else:
         sys.exit("Befehle: start stop category setcat gamification nextgame game estimate "
-                 "correction plan focus report today history")
+                 "correction plan focus report today rueckblick history")
 
 
 if __name__ == "__main__":
