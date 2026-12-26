@@ -6,6 +6,11 @@
 
 Ein Plugin für Claude Code, das beim Arbeiten mit KI-Agenten im Fokus hält.
 
+## Wozu
+
+dev-habits macht sichtbar, wie du mit KI-Agenten arbeitest: wie lange der Agent
+läuft, was in der Zwischenzeit passiert und wann du zurückkommst.
+
 ## Was es tut
 
 - **Vor jeder größeren Aufgabe** schätzt der Agent die Größe (S, M, L) und gibt
@@ -82,6 +87,10 @@ In Claude Code, **jeden Befehl einzeln** eingeben und mit Enter bestätigen:
 
 3. Claude Code neu starten.
 
+Beim ersten Start nach der Installation zeigt dev-habits einmal eine kurze Begrüßung:
+was es tut, wo die Daten liegen und welche Befehle es gibt. Nach einem Update
+erscheint einmal ein Hinweis auf die neue Version.
+
 Prüfen: `/dev-habits:` eintippen. Werden `retro` und `report` vorgeschlagen, ist das Plugin aktiv.
 
 Oder im Terminal:
@@ -97,6 +106,15 @@ Updates: `/plugin update dev-habits@futurehabits`
 Entfernen: `/plugin uninstall dev-habits@futurehabits`
 
 Voraussetzung: `python3` muss installiert sein (auf macOS über `xcode-select --install`).
+
+Läuft Claude Code mit Bash-Sandbox, darf der Agent nicht nach `~/.dev-habits` schreiben,
+und Schätzungen gehen verloren. Abhilfe in `~/.claude/settings.json`:
+
+```json
+"sandbox": {
+  "filesystem": { "allowWrite": ["~/.dev-habits"] }
+}
+```
 
 ## Datenschutz
 

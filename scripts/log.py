@@ -81,6 +81,38 @@ def set_game(on):
     write("gamification", on=on)
 
 
+def welcome():
+    """Hook SessionStart: einmal pro Version eine Begrüßung für den Menschen.
+    Erste Installation: was das Plugin tut. Update: nur die neue Version."""
+    version = plugin_version()
+    prefs = load_json(PREFS)
+    seen = prefs.get("welcomed_version")
+    if seen == version:
+        return
+    if seen or LOG.exists():  # Logbuch da: lief schon eine ältere Version
+        vorher = f" (vorher {seen})" if seen else ""
+        msg = (f"dev-habits wurde auf Version {version} aktualisiert{vorher}. "
+               "Neuerungen: https://github.com/FutureHabits/dev-habits/commits/main")
+    else:
+        msg = "\n".join([
+            f"dev-habits {version} ist installiert.",
+            "Wozu: dev-habits macht sichtbar, wie du mit KI-Agenten arbeitest: wie lange der Agent läuft, "
+            "was in der Zwischenzeit passiert und wann du zurückkommst.",
+            "",
+            "So funktioniert es:",
+            "- Vor größeren Aufgaben schätzt der Agent die Größe (S, M, L) und gibt einen Hinweis für die Wartezeit.",
+            "- Hooks messen, wie lange der Agent arbeitet und wann du zurückkommst.",
+            "- Einmal pro Repository fragt er: privat oder Kunde, allein oder im Team.",
+            f"- Daten bleiben lokal in {BASE}/ (nur Zeiten und Zähler, kein Code, keine Prompts).",
+            "- Befehle: /dev-habits:report, /dev-habits:retro, /dev-habits:rueckblick, /dev-habits:gamification-mode",
+            '- Bash-Sandbox aktiv? Dann "~/.dev-habits" unter sandbox.filesystem.allowWrite in ~/.claude/settings.json eintragen.',
+        ])
+    prefs["welcomed_version"] = version
+    BASE.mkdir(exist_ok=True)
+    PREFS.write_text(json.dumps(prefs))
+    print(json.dumps({"systemMessage": msg}, ensure_ascii=False))
+
+
 # Spiele im Gamification Mode. "git": braucht ein Git-Repository.
 # "pruefung": deterministisch (gegen Git/Tests) oder urteil (Agent prüft mit Beleg).
 GAMES = {
@@ -334,6 +366,8 @@ def main():
         last_start = next((e for e in reversed(read_all()) if e["event"] == "start"), None)
         dur = round(now() - last_start["ts"]) if last_start else None
         write("stop", session=p.get("session_id"), duration_s=dur)
+    elif cmd == "welcome":   # Hook SessionStart: Begrüßung nach Installation oder Update
+        welcome()
     elif cmd == "category":  # Agent prüft, ob die Kategorie schon bekannt ist
         print(json.dumps(category(os.getcwd())))
     elif cmd == "setcat":    # Agent speichert die Antwort des Menschen
@@ -390,7 +424,7 @@ def main():
         for e in rows:
             print(e["event"], e.get("size", ""), e.get("duration_s", ""))
     else:
-        sys.exit("Befehle: start stop category setcat gamification nextgame game estimate "
+        sys.exit("Befehle: start stop welcome category setcat gamification nextgame game estimate "
                  "correction plan focus report today rueckblick history")
 
 
