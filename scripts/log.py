@@ -81,8 +81,7 @@ def set_game(on):
     write("gamification", on=on)
 
 
-RUECKBLICK_BITTE = ("Bitte als Erstes: /dev-habits:rueckblick eingeben. Das wertet deine bisherigen Sessions lokal aus "
-                    "(nur Zeitstempel, keine Inhalte) und liefert die Vergleichswerte von vor der Installation.")
+RUECKBLICK_BITTE = "Bist du neugierig, wie bisher deine Arbeitsweise war? Dann starte /dev-habits:rueckblick (liest nur Zeitstempel, keine Inhalte)"
 
 
 def welcome():
