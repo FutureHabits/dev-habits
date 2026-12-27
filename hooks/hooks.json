@@ -20,6 +20,13 @@
           { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}\"/scripts/log.py stop" }
         ]
       }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}\"/scripts/log.py end" }
+        ]
+      }
     ]
   }
 }

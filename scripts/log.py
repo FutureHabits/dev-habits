@@ -495,15 +495,24 @@ def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "start":   # Hook UserPromptSubmit: der Mensch ist zurück
         p = hook_payload()
-        last_stop = next((e for e in reversed(read_all()) if e["event"] == "stop"), None)
-        ret = round(now() - last_stop["ts"]) if last_stop else None
-        write("start", session=p.get("session_id"), return_s=ret, version=plugin_version(),
+        sid = p.get("session_id")
+        # Rückkehr nur innerhalb derselben Session und nur, wenn sie seit dem letzten
+        # stop nicht beendet wurde. Sonst wäre eine Pause zwischen Sessions eine "Rückkehr".
+        last = next((e for e in reversed(read_all())
+                     if e["event"] in ("stop", "end") and e.get("session") == sid), None)
+        ret = round(now() - last["ts"]) if last and last["event"] == "stop" else None
+        write("start", session=sid, return_s=ret, version=plugin_version(),
               game=game_on(), **category(p.get("cwd", os.getcwd())))
     elif cmd == "stop":  # Hook Stop: der Agent ist fertig
         p = hook_payload()
-        last_start = next((e for e in reversed(read_all()) if e["event"] == "start"), None)
+        sid = p.get("session_id")
+        last_start = next((e for e in reversed(read_all())
+                           if e["event"] == "start" and e.get("session") == sid), None)
         dur = round(now() - last_start["ts"]) if last_start else None
-        write("stop", session=p.get("session_id"), duration_s=dur)
+        write("stop", session=sid, duration_s=dur)
+    elif cmd == "end":   # Hook SessionEnd: Session beendet (exit, /clear, logout ...)
+        p = hook_payload()
+        write("end", session=p.get("session_id"), reason=p.get("reason"))
     elif cmd == "welcome":   # Hook SessionStart: Begrüßung nach Installation oder Update
         welcome()
     elif cmd == "phase":     # Skill prüft: messphase <tage> | coaching
@@ -566,7 +575,7 @@ def main():
         for e in rows:
             print(e["event"], e.get("size", ""), e.get("duration_s", ""))
     else:
-        sys.exit("Befehle: start stop welcome phase category setcat gamification nextgame game estimate "
+        sys.exit("Befehle: start stop end welcome phase category setcat gamification nextgame game estimate "
                  "correction plan focus report view today rueckblick history")
 
 
