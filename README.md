@@ -25,6 +25,18 @@ In Claude Code, jeden Befehl einzeln:
 
 Dann Claude Code neu starten. Voraussetzung: `python3` (macOS: `xcode-select --install`).
 
+**Auto-Update einschalten**, sonst kommen Korrekturen während des Versuchs nicht bei dir an:
+in `/plugin` beim Marketplace `futurehabits`, oder in `~/.claude/settings.json`:
+
+```json
+"extraKnownMarketplaces": {
+  "futurehabits": {
+    "source": { "source": "github", "repo": "FutureHabits/dev-habits" },
+    "autoUpdate": true
+  }
+}
+```
+
 Mit Bash-Sandbox zusätzlich in `~/.claude/settings.json`, sonst gehen Schätzungen verloren:
 
 ```json

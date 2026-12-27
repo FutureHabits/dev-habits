@@ -149,6 +149,7 @@ def welcome():
             "- Einmal pro Repository fragt er: privat oder Kunde, allein oder im Team.",
             f"- Daten bleiben lokal in {BASE}/ (nur Zeiten und Zähler, kein Code, keine Prompts).",
             "- Befehle: /dev-habits:report, /dev-habits:retro, /dev-habits:rueckblick",
+            "- Auto-Update einschalten, damit Korrekturen ankommen: in /plugin beim Marketplace futurehabits.",
             '- Bash-Sandbox aktiv? Dann "~/.dev-habits" unter sandbox.filesystem.allowWrite in ~/.claude/settings.json eintragen.',
         ] + ([] if RUECKBLICK.exists() else ["", RUECKBLICK_BITTE]))
     prefs["welcomed_version"] = version
