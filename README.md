@@ -108,8 +108,9 @@ Am Ende des Tests in Claude Code:
 /dev-habits:report
 ```
 
-Das legt `dev-habits-report.json` im aktuellen Verzeichnis an und zeigt dir den Inhalt.
-Schau dir die Datei an, bevor du sie weitergibst. Sie enthält nur Kennzahlen.
+Das legt `dev-habits-report.json` im aktuellen Verzeichnis an und zeigt dir dieselben
+Zahlen als Grafik: Kennzahlen, Dauer je Größe und deine Rückkehrzeiten vor und mit
+dev-habits. Schau dir die Datei an, bevor du sie weitergibst. Sie enthält nur Kennzahlen.
 
 ## Lizenz
 

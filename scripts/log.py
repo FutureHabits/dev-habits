@@ -338,6 +338,7 @@ def mode_stats(ev, tasks):
         "schaetzung_trefferquote": round(sum(size_of(t["dauer_s"]) == t["size"] for t in tasks) / len(tasks), 2) if tasks else None,
         "dauer_median_s_je_groesse": {s: median([t["dauer_s"] for t in tasks if t["size"] == s]) for s in "SML"},
         "rueckkehr_median_s": median(returns),
+        "rueckkehr_verteilung": buckets(returns),
         "korrekturen": len(corrections),
         "wiederholte_korrekturthemen": [k for k, v in Counter(corrections).items() if k and v > 1],
         "plan_zuerst_quote": round(plans.count("yes") / len(plans), 2) if plans else None,
@@ -347,7 +348,7 @@ def mode_stats(ev, tasks):
     }
 
 
-def report():
+def build_report():
     """Zusammenfassung ohne Rohdaten. Diese Ausgabe schickt der Tester weiter."""
     ev = with_mode(read_all())
     tasks = tasks_of(ev)
@@ -358,7 +359,105 @@ def report():
                                [t for t in tasks if t["game"] == flag])
     if RUECKBLICK.exists():
         rep["rueckblick"] = load_json(RUECKBLICK)
-    print(json.dumps(rep, indent=2, ensure_ascii=False))
+    return rep
+
+
+def report():
+    print(json.dumps(build_report(), indent=2, ensure_ascii=False))
+
+
+BUCKET_LABELS = {"unter_10s": "unter 10 s", "10_bis_60s": "10 bis 60 s",
+                 "1_bis_5min": "1 bis 5 min", "5_bis_60min": "5 bis 60 min"}
+
+
+def fmt_s(sec):
+    """Sekunden lesbar: 48 s, 2:43 min, 1:05 h."""
+    if sec is None:
+        return "–"
+    sec = round(sec)
+    if sec < 60:
+        return f"{sec} s"
+    if sec < 3600:
+        return f"{sec // 60}:{sec % 60:02d} min"
+    return f"{sec // 3600}:{sec % 3600 // 60:02d} h"
+
+
+def bar(value, maximum, width=20):
+    """Balken aus Blöcken, Achtelschritte für feine Unterschiede."""
+    if not value or not maximum:
+        return ""
+    eighths = round(value / maximum * width * 8)
+    full, rest = divmod(eighths, 8)
+    return "█" * full + ("", "▏", "▎", "▍", "▌", "▋", "▊", "▉")[rest]
+
+
+def pct(q):
+    return "–" if q is None else f"{round(q * 100)} %"
+
+
+def short_date(iso):
+    y, m, d = iso.split("-")
+    return f"{int(d)}.{int(m)}."
+
+
+def view():
+    """Grafische Übersicht für das Terminal. Gleiche Zahlen wie report, nichts darüber hinaus."""
+    rep = build_report()
+    o = rep["ohne_spiel"]
+    rb = rep.get("rueckblick")
+    vers = rep["plugin_versionen"]
+    lines = ["dev-habits · Report" + (f"  (Plugin {vers[0]}" + (f" bis {vers[-1]})" if len(vers) > 1 else ")") if vers else "")]
+    lines += ["", "KENNZAHLEN"]
+    lines.append(f"  Aufgaben            {o['aufgaben']:>5}")
+    lines.append(f"  Korrekturen         {o['korrekturen']:>5}")
+    for label, q in (("Schätzung richtig", o["schaetzung_trefferquote"]), ("Plan zuerst", o["plan_zuerst_quote"])):
+        lines.append(f"  {label:<18}{pct(q):>6}  {bar(q or 0, 1, 10).ljust(10, '░') if q is not None else ''}")
+    if o["fokus_schnitt"] is not None:
+        f = o["fokus_schnitt"]
+        lines.append(f"  {'Fokus (Retro)':<18}{str(f).replace('.', ','):>4}/5  {bar(f, 5, 10).ljust(10, '░')}  ({o['retros']} {'Retro' if o['retros'] == 1 else 'Retros'})")
+
+    dur = o["dauer_median_s_je_groesse"]
+    if any(v is not None for v in dur.values()):
+        top = max(v for v in dur.values() if v is not None)
+        lines += ["", "AGENT ARBEITET (Median je geschätzter Größe)"]
+        for size, hint in (("S", "unter 2 min"), ("M", "2 bis 10 min"), ("L", "über 10 min")):
+            v = dur[size]
+            lines.append(f"  {size}  {hint:<13}{fmt_s(v):>10}  {bar(v, top)}")
+
+    now_ret = o["rueckkehr_median_s"]
+    before_ret = rb.get("rueckkehr_median_s") if rb else None
+    if now_ret is not None or before_ret is not None:
+        top = max(v for v in (now_ret, before_ret) if v is not None)
+        lines += ["", "DU KOMMST ZURÜCK (Median nach Ende der Agentenarbeit)"]
+        if before_ret is not None:
+            lines.append(f"  vorher            {fmt_s(before_ret):>10}  {bar(before_ret, top)}")
+        lines.append(f"  mit dev-habits    {fmt_s(now_ret):>10}  {bar(now_ret, top)}")
+
+    dists = []
+    if rb and rb.get("rueckkehr_verteilung"):
+        dists.append(("vorher", rb["rueckkehr_verteilung"]))
+    if any(o["rueckkehr_verteilung"].values()):
+        dists.append(("mit dev-habits", o["rueckkehr_verteilung"]))
+    if dists:
+        lines += ["", "VERTEILUNG DER RÜCKKEHRZEITEN (Anteil der Runden)"]
+        for name, dist in dists:
+            total = sum(dist.values())
+            lines.append(f"  {name} ({total} gemessen)")
+            for key, label in BUCKET_LABELS.items():
+                share = dist.get(key, 0) / total if total else 0
+                lines.append(f"    {label:<14}{round(share * 100):>4} %  {bar(share, 1, 25)}")
+
+    if rb:
+        z = rb.get("zeitraum") or []
+        when = f"{short_date(z[0])} bis {short_date(z[1])}" if len(z) == 2 else ""
+        lines += ["", f"VOR DER INSTALLATION ({when})" if when else "VOR DER INSTALLATION"]
+        lines.append(f"  {rb.get('agenten_runden', 0)} Agenten-Runden in {rb.get('sessions', 0)} Sessions an {rb.get('tage_mit_sessions', 0)} Tagen")
+        d = rb.get("runde_dauer_s") or {}
+        lines.append(f"  Runde dauerte im Median {fmt_s(d.get('median'))}, die Hälfte zwischen {fmt_s(d.get('p25'))} und {fmt_s(d.get('p75'))}")
+        lines.append(f"  {rb.get('dazwischengetippt', 0)}-mal während der Agentenarbeit dazwischengetippt")
+    else:
+        lines += ["", "Noch kein Vorher-Vergleich: /dev-habits:rueckblick ausführen."]
+    print("\n".join(lines))
 
 
 def main():
@@ -422,6 +521,8 @@ def main():
         write("focus", score=max(1, min(5, score)))
     elif cmd == "report":
         report()
+    elif cmd == "view":      # grafische Übersicht derselben Kennzahlen
+        view()
     elif cmd == "today":
         today()
     elif cmd == "rueckblick":
@@ -433,7 +534,7 @@ def main():
             print(e["event"], e.get("size", ""), e.get("duration_s", ""))
     else:
         sys.exit("Befehle: start stop welcome category setcat gamification nextgame game estimate "
-                 "correction plan focus report today rueckblick history")
+                 "correction plan focus report view today rueckblick history")
 
 
 if __name__ == "__main__":
