@@ -349,7 +349,7 @@ def rueckblick(root=None):
 
 
 def mode_stats(ev, tasks):
-    """Kennzahlen für einen Modus (mit oder ohne Spiel)."""
+    """Kennzahlen für einen Zeitraum (Messphase oder Coaching)."""
     from collections import Counter
     returns = [e.get("return_s") for e in ev if e["event"] == "start"
                and e.get("return_s") is not None and e["return_s"] <= 3600]
@@ -357,20 +357,6 @@ def mode_stats(ev, tasks):
     corrections = [e.get("topic", "") for e in ev if e["event"] == "correction"]
     plans = [e["value"] for e in ev if e["event"] == "plan"]
     focus = [e["score"] for e in ev if e["event"] == "focus"]
-    games = {}
-    for g in GAMES:
-        runs = [e for e in ev if e["event"] == "game" and e.get("name") == g]
-        if not runs:
-            continue  # Spiele ohne Durchlauf weglassen, damit der Report lesbar bleibt
-        played = [r for r in runs if not r.get("skipped")]
-        hits = sum(r.get("hits", 0) for r in played)
-        total = sum(r.get("total", 0) for r in played)
-        games[g] = {
-            "gespielt": len(played),
-            "uebersprungen": len(runs) - len(played),
-            "trefferquote": round(hits / total, 2) if total else None,
-            "pruefung": GAMES[g]["pruefung"],
-        }
     return {
         "aufgaben": len(tasks),
         "aufgaben_je_kategorie": dict(Counter(f"{t['kontext']}/{t['team']}" for t in tasks)),
@@ -385,7 +371,6 @@ def mode_stats(ev, tasks):
         "plan_zuerst_quote": round(plans.count("yes") / len(plans), 2) if plans else None,
         "fokus_schnitt": round(sum(focus) / len(focus), 1) if focus else None,
         "retros": len(focus),
-        "spiele": games,
     }
 
 
@@ -400,9 +385,7 @@ def build_report():
     mess = [e for e in ev if e["ts"] < ende]
     coach = [e for e in ev if e["ts"] >= ende]
     rep["messphase"] = mode_stats(mess, [])
-    for name, flag in (("ohne_spiel", False), ("mit_spiel", True)):
-        rep[name] = mode_stats([e for e in coach if e["_game"] == flag],
-                               [t for t in tasks if t["game"] == flag])
+    rep["coaching"] = mode_stats(coach, tasks)
     if RUECKBLICK.exists():
         rep["rueckblick"] = load_json(RUECKBLICK)
     return rep
@@ -449,7 +432,7 @@ def short_date(iso):
 def view():
     """Grafische Übersicht für das Terminal. Gleiche Zahlen wie report, nichts darüber hinaus."""
     rep = build_report()
-    o = rep["ohne_spiel"]
+    o = rep["coaching"]
     rb = rep.get("rueckblick")
     vers = rep["plugin_versionen"]
     lines = ["dev-habits · Report" + (f"  (Plugin {vers[0]}" + (f" bis {vers[-1]})" if len(vers) > 1 else ")") if vers else "")]
