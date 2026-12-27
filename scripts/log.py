@@ -81,6 +81,33 @@ def set_game(on):
     write("gamification", on=on)
 
 
+MESSPHASE_TAGE = 7
+
+
+def messphase_ende(ev=None):
+    """Ende der Messphase als Zeitstempel: 7 Tage nach dem ersten Logbuch-Eintrag.
+    Gibt es schon vorher eine Schätzung, lief das Coaching bereits (ältere Version):
+    dann keine Messphase, damit niemand nachträglich in eine zurückfällt."""
+    ev = read_all() if ev is None else ev
+    if os.environ.get("CLAUDE_CODE_REMOTE", "").lower() in ("1", "true"):
+        return ev[0]["ts"] if ev else 0  # Cloud: Logbuch geht verloren, also gleich coachen
+    if not ev:
+        return now() + MESSPHASE_TAGE * 86400  # noch nichts geloggt: Phase beginnt jetzt
+    ende = ev[0]["ts"] + MESSPHASE_TAGE * 86400
+    if any(e["event"] == "estimate" and e["ts"] < ende for e in ev):
+        return ev[0]["ts"]
+    return ende
+
+
+def phase():
+    """Für den Skill: 'messphase <tage übrig>' oder 'coaching'."""
+    rest = messphase_ende() - now()
+    if rest > 0:
+        print(f"messphase {max(1, round(rest / 86400))}")
+    else:
+        print("coaching")
+
+
 RUECKBLICK_BITTE = "Bist du neugierig, wie bisher deine Arbeitsweise war? Dann starte /dev-habits:rueckblick (liest nur Zeitstempel, keine Inhalte)"
 
 
@@ -92,7 +119,14 @@ def welcome():
     version = plugin_version()
     prefs = load_json(PREFS)
     seen = prefs.get("welcomed_version")
+    in_messphase = messphase_ende() > now()
     if seen == version:
+        if not in_messphase and prefs.get("messphase_angekuendigt") is False:
+            prefs["messphase_angekuendigt"] = True
+            PREFS.write_text(json.dumps(prefs))
+            print(json.dumps({"systemMessage": (
+                "dev-habits: Die Messphase ist vorbei. Ab jetzt schätzt der Agent vor größeren Aufgaben "
+                "die Größe und gibt einen Hinweis für die Wartezeit.")}, ensure_ascii=False))
         return
     if seen or LOG.exists():  # Logbuch da: lief schon eine ältere Version
         vorher = f" (vorher {seen})" if seen else ""
@@ -106,6 +140,9 @@ def welcome():
             "Wozu: dev-habits macht sichtbar, wie du mit KI-Agenten arbeitest: wie lange der Agent läuft, "
             "was in der Zwischenzeit passiert und wann du zurückkommst.",
             "",
+            f"Die ersten {MESSPHASE_TAGE} Tage misst dev-habits nur und hält sich sonst zurück. "
+            "Danach beginnen Schätzungen und Hinweise. So entsteht ein fairer Vorher-Nachher-Vergleich.",
+            "",
             "So funktioniert es:",
             "- Vor größeren Aufgaben schätzt der Agent die Größe (S, M, L) und gibt einen Hinweis für die Wartezeit.",
             "- Hooks messen, wie lange der Agent arbeitet und wann du zurückkommst.",
@@ -115,6 +152,8 @@ def welcome():
             '- Bash-Sandbox aktiv? Dann "~/.dev-habits" unter sandbox.filesystem.allowWrite in ~/.claude/settings.json eintragen.',
         ] + ([] if RUECKBLICK.exists() else ["", RUECKBLICK_BITTE]))
     prefs["welcomed_version"] = version
+    if in_messphase and "messphase_angekuendigt" not in prefs:
+        prefs["messphase_angekuendigt"] = False  # Ende der Messphase später einmal melden
     BASE.mkdir(exist_ok=True)
     PREFS.write_text(json.dumps(prefs))
     print(json.dumps({"systemMessage": msg}, ensure_ascii=False))
@@ -314,6 +353,7 @@ def mode_stats(ev, tasks):
     from collections import Counter
     returns = [e.get("return_s") for e in ev if e["event"] == "start"
                and e.get("return_s") is not None and e["return_s"] <= 3600]
+    agent_runs = [e["duration_s"] for e in ev if e["event"] == "stop" and e.get("duration_s")]
     corrections = [e.get("topic", "") for e in ev if e["event"] == "correction"]
     plans = [e["value"] for e in ev if e["event"] == "plan"]
     focus = [e["score"] for e in ev if e["event"] == "focus"]
@@ -336,6 +376,8 @@ def mode_stats(ev, tasks):
         "aufgaben_je_kategorie": dict(Counter(f"{t['kontext']}/{t['team']}" for t in tasks)),
         "schaetzung_trefferquote": round(sum(size_of(t["dauer_s"]) == t["size"] for t in tasks) / len(tasks), 2) if tasks else None,
         "dauer_median_s_je_groesse": {s: median([t["dauer_s"] for t in tasks if t["size"] == s]) for s in "SML"},
+        "runden": len(agent_runs),
+        "runde_dauer_median_s": median(agent_runs),
         "rueckkehr_median_s": median(returns),
         "rueckkehr_verteilung": buckets(returns),
         "korrekturen": len(corrections),
@@ -352,9 +394,14 @@ def build_report():
     ev = with_mode(read_all())
     tasks = tasks_of(ev)
     versions = sorted({e.get("version") for e in ev if e["event"] == "start" and e.get("version")})
-    rep = {"plugin_versionen": versions}
+    ende = messphase_ende(ev)
+    rep = {"plugin_versionen": versions,
+           "messphase_bis": time.strftime("%Y-%m-%d", time.localtime(ende)) if ev and ende > ev[0]["ts"] else None}
+    mess = [e for e in ev if e["ts"] < ende]
+    coach = [e for e in ev if e["ts"] >= ende]
+    rep["messphase"] = mode_stats(mess, [])
     for name, flag in (("ohne_spiel", False), ("mit_spiel", True)):
-        rep[name] = mode_stats([e for e in ev if e["_game"] == flag],
+        rep[name] = mode_stats([e for e in coach if e["_game"] == flag],
                                [t for t in tasks if t["game"] == flag])
     if RUECKBLICK.exists():
         rep["rueckblick"] = load_json(RUECKBLICK)
@@ -406,6 +453,8 @@ def view():
     rb = rep.get("rueckblick")
     vers = rep["plugin_versionen"]
     lines = ["dev-habits · Report" + (f"  (Plugin {vers[0]}" + (f" bis {vers[-1]})" if len(vers) > 1 else ")") if vers else "")]
+    if rep["messphase_bis"] and messphase_ende() > now():
+        lines.append(f"Messphase läuft bis {short_date(rep['messphase_bis'])}: noch keine Schätzungen und Hinweise.")
     lines += ["", "KENNZAHLEN"]
     lines.append(f"  Aufgaben            {o['aufgaben']:>5}")
     lines.append(f"  Korrekturen         {o['korrekturen']:>5}")
@@ -423,20 +472,20 @@ def view():
             v = dur[size]
             lines.append(f"  {size}  {hint:<13}{fmt_s(v):>10}  {bar(v, top)}")
 
-    now_ret = o["rueckkehr_median_s"]
-    before_ret = rb.get("rueckkehr_median_s") if rb else None
-    if now_ret is not None or before_ret is not None:
-        top = max(v for v in (now_ret, before_ret) if v is not None)
+    m = rep["messphase"]
+    rows = []
+    if rb and rb.get("rueckkehr_median_s") is not None:
+        rows.append(("vorher (Rückblick)", rb["rueckkehr_median_s"], rb.get("rueckkehr_verteilung")))
+    if m["rueckkehr_median_s"] is not None:
+        rows.append(("Messphase", m["rueckkehr_median_s"], m["rueckkehr_verteilung"]))
+    if o["rueckkehr_median_s"] is not None:
+        rows.append(("mit Coaching", o["rueckkehr_median_s"], o["rueckkehr_verteilung"]))
+    if rows:
+        top = max(r[1] for r in rows)
         lines += ["", "DU KOMMST ZURÜCK (Median nach Ende der Agentenarbeit)"]
-        if before_ret is not None:
-            lines.append(f"  vorher            {fmt_s(before_ret):>10}  {bar(before_ret, top)}")
-        lines.append(f"  mit dev-habits    {fmt_s(now_ret):>10}  {bar(now_ret, top)}")
-
-    dists = []
-    if rb and rb.get("rueckkehr_verteilung"):
-        dists.append(("vorher", rb["rueckkehr_verteilung"]))
-    if any(o["rueckkehr_verteilung"].values()):
-        dists.append(("mit dev-habits", o["rueckkehr_verteilung"]))
+        for name, v, _ in rows:
+            lines.append(f"  {name:<20}{fmt_s(v):>10}  {bar(v, top)}")
+    dists = [(name, d) for name, _, d in rows if d and any(d.values())]
     if dists:
         lines += ["", "VERTEILUNG DER RÜCKKEHRZEITEN (Anteil der Runden)"]
         for name, dist in dists:
@@ -474,6 +523,8 @@ def main():
         write("stop", session=p.get("session_id"), duration_s=dur)
     elif cmd == "welcome":   # Hook SessionStart: Begrüßung nach Installation oder Update
         welcome()
+    elif cmd == "phase":     # Skill prüft: messphase <tage> | coaching
+        phase()
     elif cmd == "category":  # Agent prüft, ob die Kategorie schon bekannt ist
         print(json.dumps(category(os.getcwd())))
     elif cmd == "setcat":    # Agent speichert die Antwort des Menschen
@@ -532,7 +583,7 @@ def main():
         for e in rows:
             print(e["event"], e.get("size", ""), e.get("duration_s", ""))
     else:
-        sys.exit("Befehle: start stop welcome category setcat gamification nextgame game estimate "
+        sys.exit("Befehle: start stop welcome phase category setcat gamification nextgame game estimate "
                  "correction plan focus report view today rueckblick history")
 
 

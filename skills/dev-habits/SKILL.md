@@ -39,6 +39,20 @@ fehlenden Teil einmal kurz nach. Speichere die Antwort mit
 `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" setcat <privat|kunde> <allein|team>`.
 Frag in diesem Repository danach nie wieder.
 
+## 0b. Messphase: erst messen, dann coachen
+
+Prüf vor jeder Aufgabe, die mehr als eine kurze Antwort ist:
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/log.py" phase`
+
+- `messphase <tage>`: Die ersten Tage nach der Installation misst dev-habits nur.
+  Überspring die Abschnitte 1, 2 und 2b vollständig: keine Größe, kein Hinweis,
+  kein Spiel, kein Zitat, und erwähn dev-habits nicht. Arbeite einfach.
+  Abschnitt 0 (Kategorie) sowie 3 und 4 (stilles Protokollieren) gelten weiter.
+- `coaching`: Alle Abschnitte gelten.
+
+Fragt der Mensch, warum keine Schätzungen kommen, sag in einem Satz, dass noch
+die Messphase läuft und wie viele Tage sie dauert.
+
 ## 1. Vor dem Start: schätzen
 
 Bevor du eine Aufgabe beginnst, die mehr als eine kurze Antwort ist:

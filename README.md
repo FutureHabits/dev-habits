@@ -13,6 +13,11 @@ läuft, was in der Zwischenzeit passiert und wann du zurückkommst.
 
 ## Was es tut
 
+- **Die ersten 7 Tage: nur messen.** Nach der Installation misst dev-habits eine
+  Woche lang, ohne sich zu zeigen. Erst danach beginnen Schätzungen und Hinweise.
+  So vergleicht der Report dieselbe Messung vorher und nachher. Wer dev-habits vor
+  Version 0.5.0 installiert hat, bekommt keine nachträgliche Messphase. In
+  Cloud-Sessions entfällt sie, weil dort das Logbuch mit der Session verschwindet.
 - **Vor jeder größeren Aufgabe** schätzt der Agent die Größe (S, M, L) und gibt
   genau einen Hinweis, wie du die Wartezeit nutzt, statt ins Multitasking zu springen.
 - **Einmal pro Repository** fragt er, ob es ein privates oder ein Kundenprojekt ist
