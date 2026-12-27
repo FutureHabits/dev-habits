@@ -39,36 +39,6 @@ Das ist eine Ausgangsmessung aus einer Zeit, in der niemand wusste, dass gemesse
 wird. Claude Code löscht alte Sessions nach einer Weile, also lieber bald ausführen.
 Das Ergebnis erscheint im Report unter `rueckblick`.
 
-## Gamification Mode (optional, standardmäßig aus)
-
-```
-/dev-habits:gamification-mode on
-```
-
-Bei Aufgaben der Größe M oder L ersetzt ein kurzes Spiel den Fokus-Hinweis.
-Während der Agent arbeitet, beantwortest du eine Frage zur Aufgabe, am Ende
-wird geprüft. Welches Spiel dran ist, bestimmt das Skript reihum:
-
-| Spiel | Frage | Geprüft | braucht Git |
-|---|---|---|---|
-| Vorhersage | Welche Dateien werden geändert? | gegen `git status`, deterministisch | ja |
-| Risiko | Wo könnte es brechen? | deckt ein Test die Stelle ab? | ja |
-| Randfall | Welcher Sonderfall fehlt? | wird er jetzt behandelt? | nein |
-| Kriterien | Zwei Kriterien vorab | erfüllt oder nicht | nein |
-| Erklären | Wie würdest du es lösen? | Vergleich mit dem Weg des Agenten | nein |
-
-Außer bei der Vorhersage urteilt der Agent selbst, muss jedes Urteil aber mit
-einem Beleg (Test, Datei mit Zeile) begründen. Der Report weist das je Spiel
-als `pruefung: urteil` aus. Keine Punkte, keine Ranglisten, keine Serien.
-"Pause" ist immer eine gültige Antwort. Gespeichert werden nur Zahlen
-(Treffer, Gesamt), keine Dateinamen und keine Antworten.
-
-Der Report trennt alle Kennzahlen nach `ohne_spiel` und `mit_spiel`. So lässt
-sich vergleichen, ob das Spiel etwas verändert, etwa zwei Wochen ohne und zwei
-Wochen mit eingeschaltetem Modus.
-
-Ausschalten: `/dev-habits:gamification-mode off`
-
 ## Installation
 
 In Claude Code, **jeden Befehl einzeln** eingeben und mit Enter bestätigen:
