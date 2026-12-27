@@ -81,6 +81,10 @@ def set_game(on):
     write("gamification", on=on)
 
 
+RUECKBLICK_BITTE = ("Bitte als Erstes: /dev-habits:rueckblick eingeben. Das wertet deine bisherigen Sessions lokal aus "
+                    "(nur Zeitstempel, keine Inhalte) und liefert die Vergleichswerte von vor der Installation.")
+
+
 def welcome():
     """Hook SessionStart: einmal pro Version eine Begrüßung für den Menschen.
     Erste Installation: was das Plugin tut. Update: nur die neue Version."""
@@ -95,6 +99,8 @@ def welcome():
         vorher = f" (vorher {seen})" if seen else ""
         msg = (f"dev-habits wurde auf Version {version} aktualisiert{vorher}. "
                "Neuerungen: https://github.com/FutureHabits/dev-habits/commits/main")
+        if not RUECKBLICK.exists():
+            msg += "\n\n" + RUECKBLICK_BITTE
     else:
         msg = "\n".join([
             f"dev-habits {version} ist installiert.",
@@ -106,9 +112,9 @@ def welcome():
             "- Hooks messen, wie lange der Agent arbeitet und wann du zurückkommst.",
             "- Einmal pro Repository fragt er: privat oder Kunde, allein oder im Team.",
             f"- Daten bleiben lokal in {BASE}/ (nur Zeiten und Zähler, kein Code, keine Prompts).",
-            "- Befehle: /dev-habits:report, /dev-habits:retro, /dev-habits:rueckblick, /dev-habits:gamification-mode",
+            "- Befehle: /dev-habits:report, /dev-habits:retro, /dev-habits:rueckblick",
             '- Bash-Sandbox aktiv? Dann "~/.dev-habits" unter sandbox.filesystem.allowWrite in ~/.claude/settings.json eintragen.',
-        ])
+        ] + ([] if RUECKBLICK.exists() else ["", RUECKBLICK_BITTE]))
     prefs["welcomed_version"] = version
     BASE.mkdir(exist_ok=True)
     PREFS.write_text(json.dumps(prefs))
